@@ -19,6 +19,9 @@
  * Pure (CLAUDE.md §3).
  */
 
+import { DEFAULT_BRIEFING, type BriefingSettings } from './briefing';
+import { DEFAULT_DECOR, type CardDecor } from './card-decor';
+import { DEFAULT_MOTION, type CardMotion } from './card-motion';
 import { resolveFontStack, type FontChoice } from './fonts';
 import { buildThemeTokens, defaultSeed, type ThemeSeed, type ThemeTokens } from './theme';
 
@@ -28,7 +31,7 @@ export type CardKind = (typeof CARD_KINDS)[number];
 export const CARD_KIND_LABELS: Record<CardKind, string> = {
   character: 'Character cards',
   clan: 'Clan cards',
-  mission: 'Mission cards and briefings',
+  mission: 'Mission cards and briefs',
 };
 
 /**
@@ -53,6 +56,15 @@ export interface CardStyle {
   readonly followTheme: boolean;
   readonly seed: ThemeSeed;
   readonly fonts: CardFonts;
+  /** Frame, panel pattern and picture treatment — see `card-decor.ts`. */
+  readonly decor: CardDecor;
+  /** How the animated exports move — see `card-motion.ts`. The still exports ignore it. */
+  readonly motion: CardMotion;
+  /**
+   * The briefing film's style, shape, loop and per-style issuer — see `briefing.ts`. Only the
+   * mission kind uses it; the others carry the default so every kind has one shape.
+   */
+  readonly briefing: BriefingSettings;
 }
 
 export const DEFAULT_CARD_FONT: FontChoice = 'sans';
@@ -62,6 +74,9 @@ export function defaultCardStyle(): CardStyle {
     followTheme: true,
     seed: defaultSeed(),
     fonts: { display: DEFAULT_CARD_FONT, body: DEFAULT_CARD_FONT },
+    decor: DEFAULT_DECOR,
+    motion: DEFAULT_MOTION,
+    briefing: DEFAULT_BRIEFING,
   };
 }
 

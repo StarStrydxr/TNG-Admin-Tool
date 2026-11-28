@@ -1,3 +1,4 @@
+import { CHARACTER_FACTIONS } from '../../../domain/factions';
 import { SectionCard } from '../../../components/SectionCard';
 import { TextArea, TextInput } from '../../../components/form/fields';
 import { clanNames, describeClanBonus, findClan, mutationsFor } from '../../../domain/clans';
@@ -5,7 +6,6 @@ import { useClans } from '../../../hooks/useClans';
 import type { Character } from '../../../domain/character';
 
 /** Suggestions only, from the template's own wording. The field takes any text. */
-const FACTIONS = ['Sorcerers', 'Curse Users', 'Curses', 'Neutral'];
 
 interface SectionProps {
   readonly character: Character;
@@ -27,7 +27,7 @@ export function ProfileSection({ character, onChange }: SectionProps) {
           label="Faction"
           value={character.faction}
           onChange={(faction) => onChange({ faction })}
-          suggestions={FACTIONS}
+          suggestions={CHARACTER_FACTIONS}
           hint="The sheet's second Affiliation line — which side they are on."
         />
         <TextInput

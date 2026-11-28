@@ -292,7 +292,7 @@ function entryFields(entries: readonly TraitEntry[]): readonly EntityField[] {
   return groups.flatMap(({ condition, entries: group }) => {
     const label = (what: string) => (condition ? `${condition} — ${what}` : what);
     const key = (what: string) => (condition ? `${what}:${condition}` : what);
-    const lines = (kind: 'bonus' | 'drawback') =>
+    const lines = (kind: TraitEntry['kind']) =>
       group
         .filter((item) => item.kind === kind)
         .map((item) => [entryLine(item), item.note].filter(Boolean).join(' — '));
@@ -300,6 +300,7 @@ function entryFields(entries: readonly TraitEntry[]): readonly EntityField[] {
     return [
       many(key('bonuses'), label('Bonuses'), lines('bonus')),
       many(key('drawbacks'), label('Drawbacks'), lines('drawback')),
+      many(key('others'), label('Other effects'), lines('neutral')),
     ];
   });
 }

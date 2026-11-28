@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 
+import { CardDressFields } from '../../components/cards/CardDressFields';
 import { SectionCard } from '../../components/SectionCard';
 import { ColorField } from '../../components/settings/ColorField';
 import { ContrastReadout } from '../../components/settings/ContrastReadout';
@@ -47,8 +48,8 @@ export function CardStyleSection() {
 
   return (
     <SectionCard
-      title="Card fonts and colours"
-      description="How the generated graphics are painted and lettered. Each kind keeps its own."
+      title="Card fonts, colours and motion"
+      description="How the generated graphics are painted, lettered, dressed and animated. Each kind keeps its own."
     >
       <div className="mb-5 flex flex-wrap gap-2">
         {CARD_KINDS.map((id) => (
@@ -152,6 +153,15 @@ export function CardStyleSection() {
           </div>
         </>
       )}
+
+      <div className="mt-6 border-t border-void-800 pt-4">
+        <CardDressFields
+          decor={style.decor}
+          motion={style.motion}
+          onDecor={(patch) => setCardStyle(kind, { decor: { ...style.decor, ...patch } })}
+          onMotion={(patch) => setCardStyle(kind, { motion: { ...style.motion, ...patch } })}
+        />
+      </div>
     </SectionCard>
   );
 }

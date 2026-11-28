@@ -129,13 +129,18 @@ TNG-Claude/
 │   ├── routes/                   # one folder per module (Vault, NpcGenerator, …)
 │   ├── components/               # shared presentational components
 │   │   ├── brand/                #   the seal, brush marks, icon set and welcome overlay (§9)
+│   │   ├── cards/                #   the card panel's parts: preview, look and motion, exports (§9)
 │   │   └── shell/                #   the two interfaces: JujutsuShell and ClassicShell (§9)
+│   ├── assets/factions/          # the UN-PACT crest, as a shape-only alpha mask (§9)
 │   ├── domain/                   # ⬅ PURE. Types + rules. No React, no Tauri, no I/O.
 │   ├── generators/               # ⬅ PURE. (tables, seed) => draft. No React, no Tauri, no I/O.
+│   ├── media/                    # hand-written encoders — the GIF and MP4 writers (§9). No Tauri, no I/O.
 │   ├── services/                 # ⬅ THE ONLY PLACE THAT CALLS TAURI
 │   │   ├── storage.ts            #   vault read/write
 │   │   ├── tables.ts             #   table loading + user overlay
 │   │   ├── claude.ts             #   expansion requests
+│   │   ├── animation.ts          #   play / GIF / video for anything animated (§9)
+│   │   ├── briefing/             #   the briefing films' three painters (§9)
 │   │   └── transport.ts          #   invoke() wrapper — the single swap point
 │   ├── state/
 │   └── styles/
@@ -1192,6 +1197,156 @@ can read differently from a character card without dragging the other along. `do
   The extension is **whitelisted, not sanitised**, for the same reason `images.rs` whitelists
   the names it reads back. PDF is deliberately absent from that list — that route is print.
 
+**Card looks, layers and motion**
+
+Requested by TNG Staff on 28 Nov 2026: more dressing for character and clan cards, and mission
+cards and briefs that animate, "so our mission posts look a bit more snazzy". Look and motion
+are stored per kind in `CardStyle` beside the fonts and colours, and edited in two places: under
+the card itself, and in Settings → *Card fonts, colours and motion*.
+
+- **A look is three choices.** `domain/card-decor.ts`. **Frame**: the panel (the original), a
+  double rule, or talisman corner brackets in the accent. **Pattern**: none, screentone, focus
+  lines or hatching, drawn inside the panel clip. **Picture**: as supplied, ink (black and
+  white, harder contrast) or tinted with the accent. ⚠️ `DEFAULT_DECOR` reproduces the old card
+  exactly, and `card-look.test.ts` checks it does, so nobody's card changed the day this landed.
+- ⚠️ **The trim is a layer of its own, on top of everything.** It started inside the ground, and
+  the picture band covered the top corner brackets and the top edge of the double rule. Nothing
+  errors; half a frame just goes missing. `decorTrim()` is pushed last by every layout, and a
+  test asserts the last layer is `trim` for both trimmed frames on all three kinds.
+- Patterns and the picture treatments are still token-only. The screentone is a dot pattern
+  through an alpha mask, the tint is a rect in `cursed-500` with `mix-blend-mode: color`, and the
+  ink is an `feColorMatrix` with no colour in it at all. `card-look.test.ts` renders every
+  frame × pattern × picture on every kind and shape, and fails on a non-token colour or an
+  undeclared `url(#…)`, exactly as `card.test.ts` does for the plain card.
+- **A card is a `CardDocument` now, not a string** (`domain/card-document.ts`). Each layout tags
+  its pieces with a role (`ground`, `picture`, `title`, `chip`, `block`, `footer`, `trim`), and
+  `assembleDocument` wraps each layer in `<g data-layer="…">`. `documentSvg(doc)` is the same
+  SVG as before; `documentSvg(doc, id)` is one layer alone, with **every** `defs` entry — a
+  layer rendered by itself still needs the panel clip it points at.
+- **Motion is a pure timeline.** `domain/card-motion.ts`: five entrances (none, reveal, ink,
+  stamp, surge), three speeds, an ambient effect afterwards (embers or a shimmer), a hold of one
+  to eight seconds and an optional loop. `buildTimeline` schedules each layer; `poseAt(timeline,
+  layer, t)` returns its opacity, offset, scale, reveal and glow. Blocks build top to bottom and
+  the footer always comes last. Embers come from a deterministic hash, not `Math.random`, so two
+  exports of one card are the same file. ⚠️ Tests hold every entrance at every speed to exactly
+  the still card through the hold — an animation that settles one pixel off is a card that no
+  longer matches its own PNG.
+- **One drawing function for every output.** `services/card-animate.ts` rasterises each layer
+  once to a canvas, then `drawFrame` composites them at a time `t`. The live preview, the GIF
+  and the video all call it, so what plays under the card is what gets written.
+- **The preview only plays when asked**, and any change to the card or the motion stops it. That
+  is how reduced motion is respected here: nothing moves that nobody pressed Play for, and the
+  exported files are artifacts for posting rather than motion in the interface.
+- ⚠️ **The window's CSP allows `img-src data:` and not `blob:`.** `loadSvg` and
+  `images.ts`'s `loadBitmap` both used blob URLs, which that policy refuses, so the card's still
+  PNG and JPEG export failed under the real CSP before any of this work. Found by testing the
+  built app served with the CSP header from `tauri.conf.json`, not under `npm run dev`. Both
+  are data URLs now. Test anything that loads an image under that header.
+- **With no picture, the grade sits above the name.** The faint grade device was centred in the
+  band; on the Brief's shallow header it landed behind a two-line title. `portraitBand` keeps
+  it clear of the bottom `TITLE_ZONE` of a band that fades downwards, which changes nothing on
+  the full-height card.
+
+**Animated exports — GIF and video**
+
+- **GIF because Discord plays it in the channel without a click**; MP4 is sharper but waits for
+  one. Both are offered, and the panel says which does what.
+- ⚠️ **The GIF encoder is hand-written** (`src/media/gif.ts`, under 500 lines) rather than a
+  dependency (§10). Palette: the theme's tokens are placed exactly, then median cut fills the
+  rest from four sample frames. Pixels that are not an exact token are Bayer-dithered, so flat
+  panels stay flat. Each frame stores only the rectangle that changed, with unchanged pixels
+  transparent (disposal 1), and a frame identical to the last is folded into its delay — which
+  is why a two-second hold costs almost nothing. 20 fps. The NETSCAPE loop block is written only
+  when Loop is on, so a card that plays once stays on the finished card.
+- `gif.test.ts` carries its own decoder and round-trips frames, folding, the loop block, a
+  dictionary reset on noisy input and the fixed palette. The encoder was also checked against
+  Pillow. A Walker card with reveal and embers encodes in about two seconds, 600×840, roughly
+  2 MB; *Large GIF* is 900 px tall.
+- ⚠️ **Video is encoded frame by frame, never recorded in real time.** The first version used
+  `MediaRecorder` on a playing canvas, which stamps frames by the wall clock, and TNG Staff
+  reported the videos lagging at the start (28 Nov 2026). Measured: frames 30–60 ms apart around
+  half a second in and the opening frame repeated — the encoder starting, a picture's first GPU
+  upload and the panel re-rendering its progress every frame all landed in the first second. Now
+  each frame is drawn at exactly `i / 30` s and handed to WebCodecs' `VideoEncoder` with that
+  timestamp (H.264 Baseline, level 4.0), and `media/mp4.ts` — hand-written, like the GIF writer —
+  wraps the frames in an MP4 with `moov` first. Every frame is 1/30 s apart by construction, and
+  it runs several times faster than real time (a 15 s film in about 2 s here). `mp4.test.ts`
+  reads the boxes back; ffprobe and a full ffmpeg decode were clean in a real export.
+- `MediaRecorder` survives only as the fallback for a machine without `VideoEncoder`: warmed up
+  first (every picture drawn once before the clock starts), given 300 ms for its encoder to start,
+  and moving the progress line every 2 % rather than every frame. The in-app preview gets the same
+  warm-up. Don't move video export back to real time.
+- `card_write` accepts `gif`, `mp4` and `webm` alongside `png`, `jpg` and `svg` — still a
+  whitelist. **This changed `exports.rs`, so the Rust side needs a rebuild.**
+
+**Briefing films**
+
+Requested by TNG Staff on 28 Nov 2026, after the mission briefings and loading screens of Call of
+Duty: Modern Warfare 1–3: a short animated briefing for a mission posting, in three styles, in two
+shapes (wide 1280×720 and tall 1000×1600), as a GIF or a video. It sits under the mission's card
+and brief — in the Mission Generator from the draft, and in the Library for a saved mission.
+
+- **Military, for UN-PACT** — a secure intel feed. Static breaks into the feed, the picture is
+  desaturated, tinted and pushed in on, a reticle closes on the target over a made-up grid
+  reference, the operation name glitches in, and the loading-screen block is typed out under a
+  running clock. Orange, and since 28 Nov 2026 with the **UN-PACT crest** (TNG Staff sent the
+  emblem): it flashes up as the static clears, then sits before the name in the header. Only
+  when UN-PACT is the issuer (`isUnPact`) and the panel's switch is on.
+- **Militia, for rebel groups** — a photocopied dossier on a camcorder. The page is the palette
+  turned over (lightest token as paper, darkest as toner), the photo is taped down and circled in
+  marker, the group's name sprayed through a stencil, the details on a crooked typewriter, and
+  BURN AFTER READING stamped at the end.
+- **Formal, for the Academy and clans** — a sealed order. Letterhead in the house face, the brush
+  rule, each line coming into focus, and the issuer's seal: 次世代 for the Academy, a square seal
+  cut with the initials for anyone else (`stamps.ts`, `sealsWithMark`).
+- **Deltaforce** (added 28 Nov 2026) — an encrypted dispatch. The rank's sigil is traced in light
+  at the centre, stroke by stroke, flares and slides aside; the picture fills its outer triangle
+  (lighter inner lines over it); every line decrypts out of a run of noise; END OF DISPATCH. Three
+  ranks, lowest to highest: **Assailant, Conjurer, Vessel**, picked in the panel.
+- ⚠️ **The sigils are measured geometry, not drawings.** `domain/sigils.ts` holds them as strokes
+  in the originals' 512-unit space, located on the supplied images' scanlines and checked against
+  them pixel by pixel. The circle's breaks are a clearance around the heavy outer triangle;
+  `ringArcs` turns that into drawn arcs, so the film and the panel's `SigilIcon` need no mask
+  (a mask needs a black and a white). Change a number only against the source images.
+- **Each faction has a colour** (`FACTION_ACCENTS`): UN-PACT `#ffc800`, its emblem's orange, and
+  Deltaforce `#00ff00`, its sigils' green — both sampled from the images TNG Staff sent. Militia
+  and formal default to the card's colours. Editable per style in the panel. A faction colour
+  only replaces the three accent tokens (`accentTokens` in `theme.ts`, derived as the theme
+  derives them), so the painters still see nothing but tokens.
+- ⚠️ **The crest ships as a shape only.** `assets/factions/un-pact-crest.png` is the emblem's
+  alpha channel at 768 px; `unPactCrest()` colours it with the accent when drawn. Don't replace it
+  with the coloured original — the colour would then live in an asset, out of reach of Settings.
+- **UN-PACT and Deltaforce are factions** in the app too: `domain/factions.ts` holds the lists the
+  faction boxes suggest (the mission's "For" and the character's faction), still free text.
+- ⚠️ **Original, not lifted.** The grammar is borrowed; no game's logo, font, sound or footage is.
+  Faces are system faces named Windows-first (Bahnschrift, Cascadia Mono / Consolas, Courier New,
+  Ink Free) with generic fallbacks, matched locally and never fetched (§1). On a machine without
+  Ink Free the marker falls back to a cursive or serif face — tested only on that fallback here.
+- **Pure where it can be.** `domain/briefing.ts` turns a mission and the panel's choices into a
+  `BriefingScript`; `domain/briefing-timeline.ts` schedules it as named **beats** (`title`,
+  `fact-2`, `objective-0`, `stamp`), typed beats lasting as long as their text. A long posting is
+  played faster, never longer: the entrance is capped at `MAX_INTRO` and every beat compressed
+  together. `briefing.test.ts` covers both.
+- ⚠️ **A film has no spoiler tags either**, so `trueSituation`, `veil` and `support` never reach a
+  script; a test checks every style and shape.
+- **Only what fits is drawn.** Each painter lays out first, drops a line that would run off the
+  frame (whole, as `fits()` does on the card) and returns the trimmed script, and the timeline is
+  built from that — so no beat waits on a line that is never shown.
+- ⚠️ **Tokens only, still.** Every painter takes a `Palette` from the mission card's tokens
+  (`kit.ts`); `rgba()` only adds an alpha to one of them. No hex literal under `services/briefing/`.
+- **One pipeline for everything animated.** `services/animation.ts` takes an `Animation` (a size,
+  a length, `draw(context, t)`) and plays it, encodes the GIF or records the video. The animated
+  card and the film both go through it, so neither has its own encoder loop.
+- **The preview shows the finished briefing**; the film plays only when asked (reduced motion).
+- Remembered with the mission card style: style, shape, loop, and **the issuer per style** (so the
+  UN-PACT GM sets it once). Title, opening line and which sections show are per film. Files are
+  `<mission>-briefing-<style>-<shape>.gif|mp4|webm` in the mission's `cards` folder.
+- ⚠️ **Size is the push-in.** Every frame of the military picture's zoom changes the whole frame,
+  so it is most of a GIF's weight: at 4.2 s an 800-wide military GIF with a picture was 7.2 MB, at
+  2.2 s it is 4.9 MB (tall 4.7 MB). Militia ≈ 2.7 MB, formal ≈ 0.3 MB. A *large* military GIF can
+  pass Discord's upload limit, and the panel says so; the MP4 (≈ 2.5 MB, written in ≈ 4 s) stays
+  small. Lengthen that beat only with the file size in view.
+
 **Importing a submitted sheet**
 
 `domain/oc-import.ts` reads a sheet in the server's own OC format back into a character — the
@@ -1309,6 +1464,11 @@ the text, a bonus/drawback marker, an optional grey **note** under it, and an op
   receive one re-roll"* is a green bonus with no plus in it; *Quirky — "you must have one quirk
   of some kind"* is a red drawback with no minus. Inferring would colour both wrong. The editor
   toggles it with a button and `traits.test.ts` pins it.
+- **There is a third marker: the white diamond ◇** (TNG Staff, 28 Nov 2026) — *"some additions
+  are not benefits nor drawbacks"*. `TraitEntry.kind` is `bonus | drawback | neutral`; the button
+  cycles bonus → drawback → neither. A file saved before this reads exactly as it did: an entry
+  with no stated kind is still a bonus. Neutral lines export under their own **Other effects**
+  heading, after Drawbacks, in both template sets.
 - A **condition** is a string on each entry, not a nested list — "Whenever Alone (Team of One)",
   which Corrective Authority genuinely has. Flat means an entry moves between blocks by typing
   and nothing has to be restructured to add one; `entryGroups()` does the grouping, main block
@@ -1318,7 +1478,7 @@ the text, a bonus/drawback marker, an optional grey **note** under it, and an op
   acquired ("If Developed: Must have a heavily scrutinized reason"), which a single field would
   run together. The parser reads an older `prerequisite` string into a one-item list, so a file
   written before this reads fine.
-- Bonuses and drawbacks export as **two lists**, not one. On paper and in Obsidian there is no
+- Bonuses, drawbacks and other effects export as **three lists**, not one. On paper and in Obsidian there is no
   colour to carry the distinction, so merging them would lose the shape of the block entirely.
 
 **What the rarity decides.**
@@ -1907,6 +2067,11 @@ Requested after the original plan, and slotted ahead of 3–5:
 | **2.7** | Second quality-of-life pass. ✅ Tag coherence made real, technique tables for all eleven types, the Situation roller, duplicate warnings, keyboard rolling, restore-from-backup, the in-app template editor, and booklet covers. `Curse` became a saveable entity along the way. |
 | **3.0** | The server's own formats. ✅ The character record became the OC template (§4), missions gained the posting format with rolled objectives and rewards, markdown export gained a second Discord-format template set chosen per export, and the harvester learned to read all three — NFKC folding plus the decorated headings, without which it could not read a single real posting. Difficulty then landed properly: Easy / Medium / Hard with Dan's own CR, TP, Yen and chest amounts, three reward buckets, Grade Ups, and the 3×/2× host payout (§9). Then the posting controls — a recommended-grade picker, slot steppers, a faction the posting is open to, placeholder rewards from the tier — plus an export preview, and the double scrollbar fixed. |
 | **4.0** | **v0.4.0 — Novax.** ✅ The Jujutsu interface and the house style released. The release name sits beside the version in the sidebar footer (`src/release.ts`; the number still comes from the three version files). The client is shared between TNG staff now, so the welcome greets "TNG Staff" when no name is set on the machine. |
+| **4.4** | **v0.4.1 — Novax.** ✅ Released 4.1 to 4.3 together: card dressing and motion, mission cards and Briefs from the generator, briefing films with faction styles, frame-exact video, the white diamond, and the still-export CSP fix. Same release name; a point release keeps the name it inherited (`src/release.ts`). |
+| **4.3** | Factions in the films. ✅ UN-PACT turns orange with its crest; Deltaforce joins as a faction and a fourth briefing style, an encrypted dispatch traced around its rank sigils (Assailant, Conjurer, Vessel); each faction's colour editable in the panel. |
+| **4.2.1** | Videos no longer lag at the start. ✅ Encoded frame by frame with WebCodecs at exact timestamps and wrapped by a hand-written MP4 writer (`media/mp4.ts`), instead of recorded in real time with `MediaRecorder`. |
+| **4.2** | Briefing films. ✅ Mission briefings after Modern Warfare's, in three original styles — military for UN-PACT, militia for rebel groups, formal for the Academy and clans — wide or tall, exported as a GIF or MP4/WebM from the same pipeline the animated cards now share (`services/animation.ts`). |
+| **4.1** | Card dressing and motion. ✅ Frames, patterns and picture treatments for every card; five entrances, embers and a shimmer, exported as a GIF (hand-written encoder, no dependency) or MP4/WebM. The mission card and Brief can now be made straight from a rolled draft in the Mission Generator, and the clan card from the Clans editor. Plus the white diamond for trait and defect lines that are neither a bonus nor a drawback, and a fix to the still PNG/JPEG export, which the window's CSP had been refusing. |
 | **3.11** | The Jujutsu interface, with Classic kept. ✅ A second shell chosen in Settings: a board of plaques with a stamped icon and two kanji for every page, a sidebar that folds to its icons, title cards with a paper nameplate, an always-visible rank stamp, squarer geometry — and a seventeen-mark original icon set that replaces the line-art insignia everywhere they appear. **Classic** is the v0.3.3 interface verbatim, checked pixel-identical against screenshots taken before any theming. The kanji are a thirty-character, 11 KB subset of the display face, cut by a script in the repo from the same constant the tests and the `unicode-range` are built from. No dependency added. |
 | **3.10** | The welcome and the house style. ✅ A start-up welcome in three swappable styles — the veil lifts, the seal breaks, a quiet title card — plus off, with an optional name, a replay button, skip on any key or click, and reduced motion respected by holding still and cutting. And the interface re-dressed as an institution's paperwork without moving anything: the server's own name 次世代 as a vermilion seal, brushed-ink rules, file-tab section cards, grades as registration stamps, a sidebar in two named halves, and Zen Antique vendored as the display face. All original artwork, all `currentColor` and tokens, no dependency added. |
 | **3.9** | The trait and defect vaults. ✅ Two entity kinds of their own, two boards, and a picker on the character sheet that **copies** a record onto a build rather than linking it — so editing the vault later cannot rewrite somebody's sheet, and nothing applies a Class (§4, a third time). Then Dan supplied the real rules, so the schema was reshaped before anything was saved to those folders: six rarities with fixed TP costs, Inherent/Developed, and a trait's «Bonuses and Drawbacks» as **named entries** with a stored bonus/drawback marker — which is what a `ClanModifier` could not carry, since half the server's own entries have no sign to read. Conditional blocks, both export formats, and his four traits seeded in verbatim. |

@@ -20,8 +20,8 @@ const COPY: Record<
     heading: 'Traits',
     blurb: 'Perks a character can take, with what each one costs and what it moves.',
     empty:
-      'Nothing here yet. A trait is a description plus its named bonuses and drawbacks, the ' +
-      'way the server writes them. Written once here, it can be put on any sheet.',
+      'Nothing here yet. A trait is a description plus its named bonuses, drawbacks ' +
+      'and anything that is neither, the way the server writes them. Written once here, it can be put on any sheet.',
     namePlaceholder: 'Eccentric Genius',
     descriptionPlaceholder:
       "With your 530,000 IQ, you're by far one of the quickest thinkers in battle…",

@@ -1,3 +1,4 @@
+import { POSTING_FACTIONS } from '../../domain/factions';
 import { Select, Stepper, TextArea, TextInput } from '../form/fields';
 import {
   REWARD_BUCKET_LABELS,
@@ -25,7 +26,6 @@ const RECOMMENDED_GRADES: readonly GradeId[] = LISTED_GRADE_IDS.filter(
 );
 
 /** Who a posting is open to. Empty means anyone. */
-const FACTIONS = ['Sorcerers', 'Curse Users', 'Curses'];
 
 interface MissionPostingProps {
   readonly difficulties: readonly DifficultyPreset[];
@@ -120,7 +120,7 @@ export function MissionPosting({
           value={faction}
           options={[
             { value: ANY_FACTION, label: 'Anyone' },
-            ...FACTIONS.map((name) => ({ value: name, label: name })),
+            ...POSTING_FACTIONS.map((name) => ({ value: name, label: name })),
           ]}
           onChange={onFactionChange}
           hint="Which side the posting is open to."

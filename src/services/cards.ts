@@ -112,16 +112,18 @@ async function faceCss(choice: FontChoice): Promise<string> {
 
 export { cardFontStacks };
 
-function loadSvg(svg: string): Promise<{ image: HTMLImageElement; revoke: () => void }> {
+/**
+ * Load an SVG string as an image for drawing to a canvas.
+ * A data URL, not a blob URL: the window's CSP allows `img-src data:` and not `blob:`,
+ * so a blob URL is refused and every raster export fails (found 28 Nov 2026).
+ * `revoke` is kept so callers need not change; a data URL has nothing to release.
+ */
+export function loadSvg(svg: string): Promise<{ image: HTMLImageElement; revoke: () => void }> {
   return new Promise((resolve, reject) => {
-    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
+    const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     const image = new Image();
-    image.onload = () => resolve({ image, revoke: () => URL.revokeObjectURL(url) });
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('That card could not be rendered. The SVG may be malformed.'));
-    };
+    image.onload = () => resolve({ image, revoke: () => undefined });
+    image.onerror = () => reject(new Error('That card could not be rendered. The SVG may be malformed.'));
     image.src = url;
   });
 }
@@ -187,10 +189,13 @@ export async function cardBytes(input: CardFileInput): Promise<Uint8Array> {
   return new Uint8Array(await blob.arrayBuffer());
 }
 
+/** Every extension a card may be written as — the stills, and the two animated formats. */
+export type CardFileExt = CardFormat | 'gif' | 'mp4' | 'webm';
+
 export interface WriteCardInput {
   readonly folder: string;
   readonly stem: string;
-  readonly format: CardFormat;
+  readonly format: CardFileExt;
   readonly bytes: Uint8Array;
   /** `Settings.exportDirectory`, or empty for the vault's own exports folder. */
   readonly destination: string;

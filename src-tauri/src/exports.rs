@@ -194,13 +194,17 @@ fn card_extension(ext: &str) -> Result<&'static str, String> {
         "png" => Ok("png"),
         "jpg" | "jpeg" => Ok("jpg"),
         "svg" => Ok("svg"),
+        // The animated cards: a GIF plays by itself in Discord, a video is sharper and smaller.
+        "gif" => Ok("gif"),
+        "mp4" => Ok("mp4"),
+        "webm" => Ok("webm"),
         other => Err(format!("'{other}' is not a card format this writes.")),
     }
 }
 
 /// Write a rendered card.
 ///
-/// Bytes rather than a string, because two of the three formats are binary. Cards land in a
+/// Bytes rather than a string, because every format but SVG is binary. Cards land in a
 /// `cards` subfolder of the destination rather than beside the markdown: an export folder is
 /// often an Obsidian vault, and a picture of a record is a different artifact from the note
 /// about it. Beneath that the record's own folder is mirrored, exactly as markdown export does.
@@ -332,7 +336,24 @@ pub fn reveal_exports(app: &AppHandle, destination: &str) -> Result<(), String> 
 
 #[cfg(test)]
 mod tests {
-    use super::safe_stem;
+    use super::{card_extension, safe_stem};
+
+    #[test]
+    fn card_formats_are_a_whitelist() {
+        for (asked, written) in [
+            ("png", "png"),
+            ("jpeg", "jpg"),
+            ("svg", "svg"),
+            ("gif", "gif"),
+            ("mp4", "mp4"),
+            ("webm", "webm"),
+        ] {
+            assert_eq!(card_extension(asked), Ok(written));
+        }
+        for refused in ["pdf", "exe", "gif.exe", "../gif", ""] {
+            assert!(card_extension(refused).is_err());
+        }
+    }
 
     #[test]
     fn strips_characters_windows_refuses() {

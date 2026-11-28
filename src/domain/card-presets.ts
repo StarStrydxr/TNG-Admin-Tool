@@ -39,8 +39,8 @@ export const CARD_PRESETS: readonly CardPreset[] = [
   },
   {
     id: 'briefing',
-    label: 'Briefing',
-    note: 'Tall poster carrying the whole posting. Missions only.',
+    label: 'Brief',
+    note: 'Tall poster carrying the whole posting: briefing, objectives, rewards. Missions only.',
     width: 1000,
     height: 1600,
   },

@@ -18,8 +18,11 @@ import {
   RARITIES,
   RARITY,
   TRAIT_SOURCES,
+  bonuses,
   createTrait,
   drawbacks,
+  neutrals,
+  nextEntryKind,
   entryGroups,
   entryLine,
   entryLines,
@@ -363,5 +366,40 @@ describe('putting one on a sheet', () => {
   it('is unbothered by an entry with a name and no text', () => {
     const sparse = record({ kind: 'trait', id: 's', name: 'Effort', entries: [{ name: 'Effort' }] });
     expect(entryLine(sparse.entries[0]!)).toBe('Effort');
+  });
+});
+
+describe('the white diamond', () => {
+  // Some lines are neither a benefit nor a cost — a restriction on who may take a trait, a rule
+  // of use. They get their own marker and their own list, and are never filed as either.
+  const MIXED = createTrait({ kind: 'trait', id: 'w', now: '2026-11-28T00:00:00.000Z' });
+  const withLines = {
+    ...MIXED,
+    entries: [
+      { id: 'a', name: 'Genius', text: '+2 Perception', kind: 'bonus', note: '', condition: '' },
+      { id: 'b', name: 'Quirky', text: 'One quirk', kind: 'drawback', note: '', condition: '' },
+      { id: 'c', name: 'Bound', text: 'Only one per clan', kind: 'neutral', note: '', condition: '' },
+    ],
+  } as const;
+
+  it('keeps neutral lines out of both other lists', () => {
+    expect(neutrals(withLines).map((item) => item.name)).toEqual(['Bound']);
+    expect(bonuses(withLines).map((item) => item.name)).toEqual(['Genius']);
+    expect(drawbacks(withLines).map((item) => item.name)).toEqual(['Quirky']);
+  });
+
+  it('cycles green, red, white and back', () => {
+    expect(nextEntryKind('bonus')).toBe('drawback');
+    expect(nextEntryKind('drawback')).toBe('neutral');
+    expect(nextEntryKind('neutral')).toBe('bonus');
+  });
+
+  it('survives a round trip through the parser', () => {
+    const parsed = parseEntity(JSON.parse(JSON.stringify(withLines)), 'fallback');
+    expect(parsed && 'entries' in parsed ? parsed.entries.map((item) => item.kind) : []).toEqual([
+      'bonus',
+      'drawback',
+      'neutral',
+    ]);
   });
 });

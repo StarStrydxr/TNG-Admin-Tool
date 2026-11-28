@@ -20,7 +20,6 @@ import {
   defaultBlocks,
   focusAlignment,
   presetById,
-  svgDocument,
   svgParagraph,
   svgText,
   tone,
@@ -30,7 +29,7 @@ import {
 } from './card';
 import {
   EMPTY_PIECE,
-  frame,
+  as,
   gradeChip,
   headingRule,
   pairGrid,
@@ -39,12 +38,16 @@ import {
   portraitBand,
   type Piece,
 } from './card-blocks';
+import { DEFAULT_DECOR, decorGround, decorTrim, frameRadius, type CardDecor } from './card-decor';
+import { assembleDocument, documentSvg, type CardDocument } from './card-document';
 import type { ResolvedCardFonts } from './card-style';
 import { entityDisplayName, type Mission } from './entities';
 import { gradeAbbrev, gradeLabel } from './grades';
 import type { ThemeTokens } from './theme';
 
 export interface MissionCardInput {
+  /** Frame, pattern and picture treatment. Absent means the original look. */
+  readonly decor?: CardDecor;
   readonly mission: Mission;
   readonly options: CardOptions;
   readonly tokens: ThemeTokens;
@@ -90,7 +93,7 @@ function listBlock(
   return { svg, defs: '', height: cursor - y + 6 };
 }
 
-export function missionCardSvg(input: MissionCardInput): string {
+export function missionCard(input: MissionCardInput): CardDocument {
   const { mission, options, tokens, measure } = input;
   const preset = presetById(options.presetId);
   const wide = preset.width > preset.height;
@@ -108,8 +111,10 @@ export function missionCardSvg(input: MissionCardInput): string {
   const allowed = defaultBlocks('mission', options.presetId);
   const shown = new Set(options.blocks.filter((block) => allowed.includes(block)));
 
-  const pieces: Piece[] = [frame(preset.width, preset.height, inset, tokens)];
-  const clip = panelClip('card-panel', panel, 26);
+  const decor = input.decor ?? DEFAULT_DECOR;
+  const clip = panelClip('card-panel', panel, frameRadius(decor));
+  const ground = decorGround(preset.width, preset.height, inset, decor, tokens, clip);
+  const pieces: Piece[] = [{ ...ground, defs: clip.defs + ground.defs, role: 'ground' }];
 
   // A briefing is mostly text, so its picture is a shallow header band rather than half the
   // page — the objectives are the reason the thing exists.
@@ -123,6 +128,7 @@ export function missionCardSvg(input: MissionCardInput): string {
         fade: wide ? 'left' : 'down',
         device: gradeAbbrev(mission.grade),
         align: focusAlignment(options.focus),
+        decor,
       })
     : EMPTY_PIECE;
 
@@ -146,7 +152,7 @@ export function missionCardSvg(input: MissionCardInput): string {
     : bandBox.y + bandBox.height - (subtitle ? 74 : 44) - (nameLines.length - 1) * nameSize * 1.1;
 
   pieces.push(
-    { svg: clip.open + band.svg + clip.close, defs: clip.defs + band.defs, height: 0 },
+    { svg: clip.open + band.svg + clip.close, defs: band.defs, height: 0, role: 'picture' },
     {
       svg:
         svgParagraph(
@@ -169,14 +175,15 @@ export function missionCardSvg(input: MissionCardInput): string {
         }),
       defs: '',
       height: 0,
+      role: 'title',
     },
-    gradeChip(
+    as('chip', gradeChip(
       panel.x + panel.width - pad,
       panel.y + pad - 8,
       gradeAbbrev(mission.grade),
       tokens,
       measure,
-    ),
+    )),
   );
 
   let cursor = wide
@@ -204,7 +211,7 @@ export function missionCardSvg(input: MissionCardInput): string {
       measure,
     );
     if (fits(cursor, block, contentLimit)) {
-      pieces.push(block);
+      pieces.push(as('block', block));
       cursor += block.height + gap;
     }
   }
@@ -213,6 +220,7 @@ export function missionCardSvg(input: MissionCardInput): string {
   if (briefing && mission.briefing.trim()) {
     const lines = wrapText(mission.briefing, textWidth, 23, false, measure, 4);
     pieces.push({
+      role: 'block',
       svg: svgParagraph(
         lines,
         { x: textX, y: cursor + 8, size: 23, tone: tone(tokens, 'ash-300') },
@@ -231,7 +239,7 @@ export function missionCardSvg(input: MissionCardInput): string {
       textX, cursor, textWidth, 'Objectives', mission.objectives, tokens, measure, listLimit,
     );
     if (fits(cursor, block, contentLimit)) {
-      pieces.push(block);
+      pieces.push(as('block', block));
       cursor += block.height + gap;
     }
   }
@@ -241,7 +249,7 @@ export function missionCardSvg(input: MissionCardInput): string {
       textX, cursor, textWidth, 'Rewards', mission.rewards, tokens, measure, listLimit,
     );
     if (fits(cursor, block, contentLimit)) {
-      pieces.push(block);
+      pieces.push(as('block', block));
       cursor += block.height + gap;
     }
   }
@@ -251,7 +259,7 @@ export function missionCardSvg(input: MissionCardInput): string {
       textX, cursor, textWidth, 'Complications', mission.complications, tokens, measure, listLimit,
     );
     if (fits(cursor, block, contentLimit)) {
-      pieces.push(block);
+      pieces.push(as('block', block));
       cursor += block.height + gap;
     }
   }
@@ -259,6 +267,7 @@ export function missionCardSvg(input: MissionCardInput): string {
   if (shown.has('footer')) {
     const baseline = panel.y + panel.height - pad;
     pieces.push({
+      role: 'footer',
       svg:
         svgText(mission.hosts.join(' | '), {
           x: textX,
@@ -278,13 +287,20 @@ export function missionCardSvg(input: MissionCardInput): string {
     });
   }
 
-  return svgDocument({
-    width: preset.width,
-    height: preset.height,
-    defs: pieces.map((piece) => piece.defs).join(''),
-    body: pieces.map((piece) => piece.svg).join(''),
-    fonts: input.fonts,
-    fontFaceCss: input.fontFaceCss,
-    title: `${entityDisplayName(mission)} — ${preset.label}`,
-  });
+  pieces.push(...decorTrim(preset.width, preset.height, inset, decor, tokens));
+  return assembleDocument(
+    {
+      width: preset.width,
+      height: preset.height,
+      fonts: input.fonts,
+      fontFaceCss: input.fontFaceCss,
+      title: `${entityDisplayName(mission)} — ${preset.label}`,
+    },
+    pieces,
+  );
+}
+
+/** The card as one SVG string — what the still exports write. */
+export function missionCardSvg(input: MissionCardInput): string {
+  return documentSvg(missionCard(input));
 }

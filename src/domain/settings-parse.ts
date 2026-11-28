@@ -5,6 +5,9 @@
  * the app unreadable or refuse to start. Anything unrecognised falls back to the default.
  */
 
+import { parseBriefingSettings } from './briefing';
+import { parseDecor } from './card-decor';
+import { parseMotion } from './card-motion';
 import { parseShell } from './shell';
 import { parseWelcome } from './welcome';
 import {
@@ -113,6 +116,10 @@ function parseCardStyle(value: unknown, fallback: CardStyle): CardStyle {
       display: str(fonts['display']) || fallback.fonts.display,
       body: str(fonts['body']) || fallback.fonts.body,
     },
+    // Additive: a style saved before these existed gets the original look and the default motion.
+    decor: parseDecor(raw['decor']),
+    motion: parseMotion(raw['motion']),
+    briefing: parseBriefingSettings(raw['briefing']),
   };
 }
 

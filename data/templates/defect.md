@@ -10,6 +10,11 @@
 {{/anyDrawbacks}}{{#drawbacks}}- {{.}}
 {{/drawbacks}}
 
+{{#anyOthers}}## Other effects
+
+{{/anyOthers}}{{#others}}- {{.}}
+{{/others}}
+
 {{#anyBonuses}}## Bonuses
 
 {{/anyBonuses}}{{#bonuses}}- {{.}}

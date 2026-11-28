@@ -24,20 +24,26 @@ import {
   type CardOptions,
   type CardPreset,
 } from '../domain/card';
-import { cardFontStacks, cardTokens, type CardKind } from '../domain/card-style';
+import type { CardDecor } from '../domain/card-decor';
+import { documentSvg, type CardDocument } from '../domain/card-document';
+import type { CardMotion } from '../domain/card-motion';
+import { cardFontStacks, cardTokens, type CardKind, type ResolvedCardFonts } from '../domain/card-style';
+import type { BriefingSettings } from '../domain/briefing';
 import {
   cardFileStem,
   cardKindOf,
   cardSubjectFolder,
-  renderCard,
+  renderCardDocument,
   type CardSubject,
 } from '../domain/card-render';
+import type { ThemeTokens } from '../domain/theme';
 import { isCharacter } from '../domain/sheet';
 import {
   canvasMeasurer,
   cardBytes,
   embeddedFontCss,
   writeCard,
+  type CardFileExt,
   type CardFormat,
 } from '../services/cards';
 import { revealExportsFolder } from '../services/exports';
@@ -52,6 +58,25 @@ export interface CardState {
   readonly toggleBlock: (block: CardBlock) => void;
   /** The document, ready to render inline or write out. */
   readonly svg: string;
+  /** The same card as layers, for the animator. */
+  readonly doc: CardDocument;
+  readonly tokens: ThemeTokens;
+  /** This kind's saved dress and motion, shared with Settings. */
+  readonly decor: CardDecor;
+  readonly motion: CardMotion;
+  readonly setDecor: (patch: Partial<CardDecor>) => void;
+  readonly setMotion: (patch: Partial<CardMotion>) => void;
+  /** Write bytes as a card file and show where they went. Used by the animated exports too. */
+  /** Write bytes beside this record's cards. `stem` overrides the file name, for a briefing film. */
+  readonly writeFile: (ext: CardFileExt, bytes: Uint8Array, stem?: string) => Promise<string>;
+  /** The record's picture as a data URL, or empty — read once, shared with the briefing film. */
+  readonly portrait: string;
+  /** This kind's display and body face stacks. */
+  readonly fonts: ResolvedCardFonts;
+  readonly briefing: BriefingSettings;
+  readonly setBriefing: (patch: Partial<BriefingSettings>) => void;
+  readonly setBusy: (busy: boolean) => void;
+  readonly setError: (message: string) => void;
   readonly width: number;
   readonly height: number;
   readonly presets: readonly CardPreset[];
@@ -84,7 +109,7 @@ export function useCard(subject: CardSubject): CardState {
     );
   }
 
-  const { settings } = useSettings();
+  const { settings, setCardStyle } = useSettings();
   const { announce } = useAnnouncer();
 
   const kind = cardKindOf(subject);
@@ -141,9 +166,42 @@ export function useCard(subject: CardSubject): CardState {
   const preset = presetById(options.presetId);
   const allowedBlocks = defaultBlocks(kind, options.presetId);
 
-  const svg = useMemo(
-    () => renderCard({ subject, options, tokens, measure, portrait, fonts, fontFaceCss }),
-    [subject, options, tokens, measure, portrait, fonts, fontFaceCss],
+  const decor = style.decor;
+  const motion = style.motion;
+  const doc = useMemo(
+    () =>
+      renderCardDocument({ subject, options, tokens, measure, portrait, fonts, fontFaceCss, decor }),
+    [subject, options, tokens, measure, portrait, fonts, fontFaceCss, decor],
+  );
+  const svg = useMemo(() => documentSvg(doc), [doc]);
+
+  const setDecor = useCallback(
+    (patch: Partial<CardDecor>) => setCardStyle(kind, { decor: { ...decor, ...patch } }),
+    [setCardStyle, kind, decor],
+  );
+  const setMotion = useCallback(
+    (patch: Partial<CardMotion>) => setCardStyle(kind, { motion: { ...motion, ...patch } }),
+    [setCardStyle, kind, motion],
+  );
+  const setBriefing = useCallback(
+    (patch: Partial<BriefingSettings>) => setCardStyle(kind, { briefing: { ...style.briefing, ...patch } }),
+    [setCardStyle, kind, style.briefing],
+  );
+
+  const writeFile = useCallback(
+    async (ext: CardFileExt, bytes: Uint8Array, stem?: string) => {
+      const path = await writeCard({
+        folder: cardSubjectFolder(subject),
+        stem: stem ?? cardFileStem(subject, options),
+        format: ext,
+        bytes,
+        destination: settings.exportDirectory,
+      });
+      setLastPath(path);
+      announce(`Card written to ${path}`);
+      return path;
+    },
+    [subject, options, settings.exportDirectory, announce],
   );
 
   const setOptions = useCallback(
@@ -183,15 +241,7 @@ export function useCard(subject: CardSubject): CardState {
           background: tone(tokens, 'void-950'),
           format,
         });
-        const path = await writeCard({
-          folder: cardSubjectFolder(subject),
-          stem: cardFileStem(subject, options),
-          format,
-          bytes,
-          destination: settings.exportDirectory,
-        });
-        setLastPath(path);
-        announce(`Card written to ${path}`);
+        await writeFile(format, bytes);
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : String(cause);
         setError(message);
@@ -200,7 +250,7 @@ export function useCard(subject: CardSubject): CardState {
         setBusy(false);
       }
     },
-    [svg, preset, options, tokens, subject, settings.exportDirectory, announce],
+    [svg, preset, options, tokens, writeFile, announce],
   );
 
   return {
@@ -209,6 +259,19 @@ export function useCard(subject: CardSubject): CardState {
     setOptions,
     toggleBlock,
     svg,
+    doc,
+    tokens,
+    decor,
+    motion,
+    setDecor,
+    setMotion,
+    writeFile,
+    portrait,
+    fonts,
+    briefing: style.briefing,
+    setBriefing,
+    setBusy,
+    setError,
     width: preset.width,
     height: preset.height,
     presets: presetsForKind(kind),

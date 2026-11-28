@@ -189,6 +189,22 @@ export function drawbacks(entry: TraitEntity): readonly TraitEntry[] {
   return entry.entries.filter((item) => item.kind === 'drawback');
 }
 
+/** The white diamonds: lines that are neither a benefit nor a cost. */
+export function neutrals(entry: TraitEntity): readonly TraitEntry[] {
+  return entry.entries.filter((item) => item.kind === 'neutral');
+}
+
+/** What the marker button moves to next: green → red → white → green. */
+export function nextEntryKind(kind: TraitEntry['kind']): TraitEntry['kind'] {
+  return kind === 'bonus' ? 'drawback' : kind === 'drawback' ? 'neutral' : 'bonus';
+}
+
+export const ENTRY_KIND_LABELS: Record<TraitEntry['kind'], string> = {
+  bonus: 'Bonus',
+  drawback: 'Drawback',
+  neutral: 'Neither a bonus nor a drawback',
+};
+
 /**
  * The entries grouped by their condition, main block first.
  *

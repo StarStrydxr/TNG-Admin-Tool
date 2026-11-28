@@ -1,4 +1,10 @@
-import { entryGroups, traitEntry, type TraitEntity } from '../../domain/traits';
+import {
+  ENTRY_KIND_LABELS,
+  entryGroups,
+  nextEntryKind,
+  traitEntry,
+  type TraitEntity,
+} from '../../domain/traits';
 import type { TraitEntry } from '../../domain/entities';
 
 interface EntriesProps {
@@ -15,6 +21,14 @@ const QUIET = 'border-transparent bg-transparent text-ash-500';
 const KIND_CLASS: Record<TraitEntry['kind'], string> = {
   bonus: 'text-cursed-400',
   drawback: 'text-blood-500',
+  neutral: 'text-ash-100',
+};
+
+/** Filled for a bonus or a drawback, hollow for the white one — shape as well as colour. */
+const KIND_GLYPH: Record<TraitEntry['kind'], string> = {
+  bonus: '◆',
+  drawback: '◆',
+  neutral: '◇',
 };
 
 /**
@@ -43,7 +57,7 @@ export function TraitEntries({ entry, onChange }: EntriesProps) {
   return (
     <section>
       <div className="mb-2 flex items-baseline gap-2">
-        <h4 className="text-xs font-medium tracking-wide text-ash-400">Bonuses and drawbacks</h4>
+        <h4 className="text-xs font-medium tracking-wide text-ash-400">Bonuses, drawbacks and other effects</h4>
         <span className="text-[11px] text-ash-500">
           Recorded, never applied — set the resulting Class yourself in the Stats section.
         </span>
@@ -76,14 +90,12 @@ export function TraitEntries({ entry, onChange }: EntriesProps) {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      aria-label={`${item.name || 'This line'} is a ${item.kind}. Change it.`}
-                      title="Bonus or drawback"
-                      className={`shrink-0 font-mono text-sm ${KIND_CLASS[item.kind]}`}
-                      onClick={() =>
-                        patch(item.id, { kind: item.kind === 'bonus' ? 'drawback' : 'bonus' })
-                      }
+                      aria-label={`${item.name || 'This line'}: ${ENTRY_KIND_LABELS[item.kind]}. Change it.`}
+                      title={`${ENTRY_KIND_LABELS[item.kind]} — click for bonus, drawback or neither`}
+                      className={`w-4 shrink-0 font-mono text-sm ${KIND_CLASS[item.kind]}`}
+                      onClick={() => patch(item.id, { kind: nextEntryKind(item.kind) })}
                     >
-                      ◆
+                      {KIND_GLYPH[item.kind]}
                     </button>
                     <input
                       type="text"

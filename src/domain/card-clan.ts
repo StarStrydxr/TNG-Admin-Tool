@@ -19,7 +19,6 @@ import {
   defaultBlocks,
   focusAlignment,
   presetById,
-  svgDocument,
   svgParagraph,
   svgText,
   tone,
@@ -29,20 +28,24 @@ import {
 } from './card';
 import {
   EMPTY_PIECE,
+  as,
   fits,
-  frame,
   headingRule,
   pairGrid,
   panelClip,
   portraitBand,
   type Piece,
 } from './card-blocks';
+import { DEFAULT_DECOR, decorGround, decorTrim, frameRadius, type CardDecor } from './card-decor';
+import { assembleDocument, documentSvg, type CardDocument } from './card-document';
 import type { ResolvedCardFonts } from './card-style';
 import { entityDisplayName, type Clan } from './entities';
 import { mutationLine, seatLine } from './entities-display';
 import type { ThemeTokens } from './theme';
 
 export interface ClanCardInput {
+  /** Frame, pattern and picture treatment. Absent means the original look. */
+  readonly decor?: CardDecor;
   readonly clan: Clan;
   readonly options: CardOptions;
   readonly tokens: ThemeTokens;
@@ -52,7 +55,7 @@ export interface ClanCardInput {
   readonly fontFaceCss: string;
 }
 
-export function clanCardSvg(input: ClanCardInput): string {
+export function clanCard(input: ClanCardInput): CardDocument {
   const { clan, options, tokens, measure } = input;
   const preset = presetById(options.presetId);
   const wide = preset.width > preset.height;
@@ -68,8 +71,10 @@ export function clanCardSvg(input: ClanCardInput): string {
 
   const allowed = defaultBlocks('clan', options.presetId);
   const shown = new Set(options.blocks.filter((block) => allowed.includes(block)));
-  const pieces: Piece[] = [frame(preset.width, preset.height, inset, tokens)];
-  const clip = panelClip('card-panel', panel, 26);
+  const decor = input.decor ?? DEFAULT_DECOR;
+  const clip = panelClip('card-panel', panel, frameRadius(decor));
+  const ground = decorGround(preset.width, preset.height, inset, decor, tokens, clip);
+  const pieces: Piece[] = [{ ...ground, defs: clip.defs + ground.defs, role: 'ground' }];
 
   const bandBox = wide
     ? { x: panel.x + panel.width * 0.52, y: panel.y, width: panel.width * 0.48, height: panel.height }
@@ -81,6 +86,7 @@ export function clanCardSvg(input: ClanCardInput): string {
         // The clan's initial, because it has no grade to show. §4.
         device: (entityDisplayName(clan).trim()[0] ?? '·').toUpperCase(),
         align: focusAlignment(options.focus),
+        decor,
       })
     : EMPTY_PIECE;
 
@@ -104,7 +110,7 @@ export function clanCardSvg(input: ClanCardInput): string {
     : bandBox.y + bandBox.height - (subtitle ? 74 : 44) - (nameLines.length - 1) * nameSize * 1.1;
 
   pieces.push(
-    { svg: clip.open + band.svg + clip.close, defs: clip.defs + band.defs, height: 0 },
+    { svg: clip.open + band.svg + clip.close, defs: band.defs, height: 0, role: 'picture' },
     {
       svg:
         svgParagraph(
@@ -127,6 +133,7 @@ export function clanCardSvg(input: ClanCardInput): string {
         }),
       defs: '',
       height: 0,
+      role: 'title',
     },
   );
 
@@ -153,7 +160,7 @@ export function clanCardSvg(input: ClanCardInput): string {
       measure,
     );
     if (fits(cursor, block, contentLimit)) {
-      pieces.push(block);
+      pieces.push(as('block', block));
       cursor += block.height + gap;
     }
   }
@@ -161,7 +168,7 @@ export function clanCardSvg(input: ClanCardInput): string {
   if (shown.has('stats')) {
     const heading = headingRule(textX, cursor, textWidth, 'The clan', tokens, measure);
     cursor += heading.height;
-    pieces.push(heading);
+    pieces.push(as('block', heading));
 
     // Technique and mutations are short enough to pair up; a bonus line is a sentence
     // ("+2 Classes Speed, −2 Classes Strength") and was being ellipsised in a half-width
@@ -212,13 +219,14 @@ export function clanCardSvg(input: ClanCardInput): string {
       { x: textX, y: cursor + heading.height + 28, size: 23, tone: tone(tokens, 'ash-300') },
       31,
     );
-    pieces.push(heading, { svg: body, defs: '', height: 0 });
+    pieces.push(as('block', heading), { svg: body, defs: '', height: 0 });
     cursor += heading.height + 28 + Math.max(0, lines.length - 1) * 31 + 20 + gap;
   }
 
   if (shown.has('footer')) {
     const baseline = panel.y + panel.height - pad;
     pieces.push({
+      role: 'footer',
       svg:
         svgText(clan.summary || clan.seat, {
           x: textX,
@@ -238,13 +246,20 @@ export function clanCardSvg(input: ClanCardInput): string {
     });
   }
 
-  return svgDocument({
-    width: preset.width,
-    height: preset.height,
-    defs: pieces.map((piece) => piece.defs).join(''),
-    body: pieces.map((piece) => piece.svg).join(''),
-    fonts: input.fonts,
-    fontFaceCss: input.fontFaceCss,
-    title: `${entityDisplayName(clan)} — ${preset.label}`,
-  });
+  pieces.push(...decorTrim(preset.width, preset.height, inset, decor, tokens));
+  return assembleDocument(
+    {
+      width: preset.width,
+      height: preset.height,
+      fonts: input.fonts,
+      fontFaceCss: input.fontFaceCss,
+      title: `${entityDisplayName(clan)} — ${preset.label}`,
+    },
+    pieces,
+  );
+}
+
+/** The card as one SVG string — what the still exports write. */
+export function clanCardSvg(input: ClanCardInput): string {
+  return documentSvg(clanCard(input));
 }

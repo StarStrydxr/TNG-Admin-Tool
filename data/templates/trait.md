@@ -17,6 +17,11 @@
 {{/anyDrawbacks}}{{#drawbacks}}- {{.}}
 {{/drawbacks}}
 
+{{#anyOthers}}## Other effects
+
+{{/anyOthers}}{{#others}}- {{.}}
+{{/others}}
+
 {{#anyBonuses}}*Recorded, never applied — the Classes on a sheet are whatever was typed there.*
 {{/anyBonuses}}
 

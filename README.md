@@ -60,10 +60,10 @@ Fourteen modules, down the sidebar:
 | **Library** | Everything saved by the generators, in folders that are real directories on disk. Search, refile, re-rank, bulk actions. |
 | **Lore** | Places, clans, organisations, incidents — the parts of the world no generator can roll. |
 | **Clans** | A full clan editor: hierarchy seats by tier, bonuses, mutations, the clan vault, prevalent members, a computed member roster, and rolling an NPC straight into an empty seat. |
-| **Traits** / **Defects** | Write a perk or a drawback once — its description, its named bonuses and drawbacks, rarity and cost — and put it on any sheet. |
+| **Traits** / **Defects** | Write a perk or a drawback once — its description, its named lines (◆ bonus, ◆ drawback, ◇ neither), rarity and cost — and put it on any sheet. |
 | **NPC Generator** | Sorcerers, curse users and curses. |
 | **Techniques** | Cursed techniques across eleven types, each with its own tables; shikigami techniques bring their own shikigami. |
-| **Mission Generator** | Graded missions in the server's posting format, with difficulty tiers that decide the objectives, the slots and three buckets of rewards. |
+| **Mission Generator** | Graded missions in the server's posting format, with difficulty tiers that decide the objectives, the slots and three buckets of rewards — a mission card or full Brief of the draft, still or animated, and a **briefing film** — military for UN-PACT, an encrypted dispatch for Deltaforce, militia for rebel groups, formal for the Academy and clans — ready to post. |
 | **Bounties** | A posting on somebody the Academy wants dealt with, in the server's format, with its own economy. |
 | **Situation** | A mission, the curse actually in it and the tool left behind — one seed, saved pre-linked. |
 | **Cursed Objects** / **Cursed Tools** | Sealed, dormant and active objects; graded tools with properties and costs. |
@@ -77,7 +77,8 @@ And what they all share:
 - **Output** — printable sheets and PDFs through the system print dialog (with a cover page for
   a booklet), markdown export through editable templates, Obsidian vault export and import that
   round-trips edits made outside the app, and **graphics**: character, clan and mission cards
-  and backdrops, plus a tall mission briefing poster, exported as PNG, JPEG or editable SVG.
+  and backdrops, plus a tall mission Brief, exported as PNG, JPEG or editable SVG — or animated,
+  as a GIF that plays in a Discord channel by itself, or an MP4.
 - **Two export formats.** Readable markdown for Obsidian and for paper, and the server's own
   Discord posting format — corner brackets, code fences and all — so a file pastes into a
   channel unchanged. Mission, technique, character and bounty have one; everything else falls
@@ -261,6 +262,7 @@ src/services/      The only place that talks to Tauri.
 src/routes/        One folder per module.
 src/components/    Shared presentational components.
 src/hooks/         Stateful glue between the routes and the services.
+src/media/         Hand-written encoders (the GIF and MP4 writers). No Tauri.
 src-tauri/         The Rust shell.
 data/canon/        Shipped tables. Read-only at runtime.
 data/templates/    Shipped markdown export templates. Overridable per user.
@@ -276,7 +278,11 @@ your own table additions, images, exports, backups and logs.
 
 ## Where the project is up to
 
-**v0.4.0 — Novax.** A shared client for TNG staff.
+**v0.4.1 — Novax.** A shared client for TNG staff. New in 0.4.1: card frames, patterns and
+animated entrances exported as GIF or MP4; mission cards and Briefs straight from the generator;
+briefing films for UN-PACT, Deltaforce, rebel groups and the Academy and clans; the white diamond
+for trait and defect lines that are neither bonus nor drawback; and a fix to still PNG and JPEG
+card exports.
 
 - **Phases 0–2** — the shell, the domain model, vault CRUD, the character sheet, and the
   generator engine: seeded, deterministic, per-field locking, re-rolls from derived sub-seeds.
@@ -292,9 +298,20 @@ your own table additions, images, exports, backups and logs.
   Efficiency and Output, and Black Flash shown beside the real stats for the turns it lasts.
   Both restate stats you entered by rules the server stated. Neither changes a stored value, and
   there is no damage figure anywhere.
-- **Graphics** — character, clan and mission cards and backdrops and a tall mission briefing,
+- **Graphics** — character, clan and mission cards and backdrops and a tall mission Brief,
   built as SVG so PNG and JPEG come from a canvas already in the repo, PDF from the print dialog
-  and the SVG itself opens in Inkscape. Each kind has its own fonts and colours in Settings.
+  and the SVG itself opens in Inkscape. Each kind has its own fonts, colours, frame (panel,
+  double rule, talisman corners), pattern (screentone, focus lines, hatching) and picture
+  treatment (ink, tinted).
+- **Briefing films** — a mission posting as a short animated briefing, after the mission
+  briefings of the Modern Warfare games: a military intel feed for UN-PACT (in its orange, with
+  its crest), an encrypted dispatch for Deltaforce traced around the rank's sigil (Assailant,
+  Conjurer or Vessel), a photocopied dossier on a camcorder for rebel groups, and a sealed order
+  for the Academy and clans. Each faction's colour can be changed. Wide or tall, exported as a GIF
+  or MP4. All original artwork apart from the factions' own marks; nothing taken from the games.
+- **Animated cards** — five entrances (reveal, ink, stamp, surge, or none), embers or a shimmer
+  afterwards, a hold and an optional loop, previewed under the card and exported as a GIF from
+  an encoder written for the app, or as MP4/WebM. No new dependency.
 - **Comfort** — word-triple seeds (`ash-gantry-nine`), undo/redo, keyboard rolling, duplicate
   warnings, backups with restore, themes including three faction palettes, per-kind insignia,
   a background image, and two vendored accessible typefaces.
@@ -310,7 +327,7 @@ your own table additions, images, exports, backups and logs.
   or none: under three seconds, skippable with any key, still under reduced motion.
 - **Canon** — 1,869 entries across 143 tables, guarded by a test that rolls every generator at
   every grade and fails on a blank field, a missing table or too little variety.
-- **651 unit tests** across 34 files, plus typecheck and tests on every push.
+- **711 unit tests** across 39 files, plus typecheck and tests on every push.
 
 **Next — Phase 3**
 

@@ -8,10 +8,12 @@
  */
 
 import { presetById, type CardOptions, type Measurer } from './card';
+import type { CardDecor } from './card-decor';
+import { documentSvg, type CardDocument } from './card-document';
 import type { CardKind, ResolvedCardFonts } from './card-style';
-import { characterCardSvg } from './card-character';
-import { clanCardSvg } from './card-clan';
-import { missionCardSvg } from './card-mission';
+import { characterCard } from './card-character';
+import { clanCard } from './card-clan';
+import { missionCard } from './card-mission';
 import { characterDisplayName, type Character } from './character';
 import { entityDisplayName, type Clan, type Mission } from './entities';
 import { isCharacter } from './sheet';
@@ -41,14 +43,21 @@ export interface RenderCardInput {
   readonly portrait: string;
   readonly fonts: ResolvedCardFonts;
   readonly fontFaceCss: string;
+  readonly decor?: CardDecor;
 }
 
-export function renderCard(input: RenderCardInput): string {
+/** The card as layers — what the animator works from. */
+export function renderCardDocument(input: RenderCardInput): CardDocument {
   const { subject, ...rest } = input;
 
-  if (isCharacter(subject)) return characterCardSvg({ character: subject, ...rest });
-  if (subject.kind === 'clan') return clanCardSvg({ clan: subject, ...rest });
-  return missionCardSvg({ mission: subject, ...rest });
+  if (isCharacter(subject)) return characterCard({ character: subject, ...rest });
+  if (subject.kind === 'clan') return clanCard({ clan: subject, ...rest });
+  return missionCard({ mission: subject, ...rest });
+}
+
+/** The card as one SVG — what the preview shows and the still exports write. */
+export function renderCard(input: RenderCardInput): string {
+  return documentSvg(renderCardDocument(input));
 }
 
 /**

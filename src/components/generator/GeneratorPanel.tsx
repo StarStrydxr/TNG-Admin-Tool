@@ -19,6 +19,7 @@ import { DraftFieldRow } from './DraftFieldRow';
 import { LockButton } from './LockButton';
 import { BountyPosting } from './BountyPosting';
 import { MissionPosting } from './MissionPosting';
+import { CardSection } from '../../routes/vault/sections/CardSection';
 import { GradeSeal } from '../GradeSeal';
 
 const BUTTON =
@@ -435,6 +436,16 @@ export function GeneratorPanel({ specs, renderExtra }: GeneratorPanelProps) {
               </span>
             ) : null}
           </div>
+
+          {/* A mission's card and brief, straight from the draft — no need to save it first. Same
+              panel as the Library's, fed the same converter the save path uses. */}
+          {gen.previewEntity?.kind === 'mission' ? (
+            <div className="mt-6">
+              <CardSection
+                subject={{ ...gen.previewEntity, image: gen.image, folder: gen.folder }}
+              />
+            </div>
+          ) : null}
 
           {renderExtra
             ? renderExtra({

@@ -12,6 +12,7 @@ import { ClanCard } from './ClanCard';
 import { FiguresEditor } from './FiguresEditor';
 import { HierarchyEditor } from './HierarchyEditor';
 import { VaultEditor } from './VaultEditor';
+import { CardSection } from '../vault/sections/CardSection';
 import { useClanBoard } from './useClanBoard';
 
 /**
@@ -263,6 +264,12 @@ export function ClansPage() {
             >
               Open data folder
             </button>
+          </div>
+
+          {/* The clan's card and banner, here as well as in the Library, because this is where
+              a clan is worked on. Same panel, same saved look. */}
+          <div className="mt-2">
+            <CardSection subject={clan} />
           </div>
         </section>
       ) : null}

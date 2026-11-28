@@ -75,6 +75,23 @@ export function buildThemeTokens(seed: ThemeSeed, highContrast = false): ThemeTo
   };
 }
 
+/**
+ * A palette with its accent swapped for another colour — a faction's, for a briefing film.
+ * The three accent tokens are derived exactly as `buildThemeTokens` derives them, from the same
+ * background and text, so a faction colour sits in the palette like a chosen accent would.
+ */
+export function accentTokens(tokens: ThemeTokens, accent: string): ThemeTokens {
+  const background = tokens['--color-void-950'];
+  const text = tokens['--color-ash-100'];
+  if (!background || !text) return tokens;
+  return {
+    ...tokens,
+    '--color-cursed-400': mix(accent, text, 0.3),
+    '--color-cursed-500': accent,
+    '--color-cursed-600': mix(accent, background, 0.3),
+  };
+}
+
 export const THEME_PRESETS: readonly ThemePreset[] = [
   {
     id: 'void',

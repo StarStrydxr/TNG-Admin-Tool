@@ -34,6 +34,7 @@ import {
   ACQUISITION_NOTES,
   bonuses,
   drawbacks,
+  neutrals,
   entryLine,
   rarityLabel,
   rarityPermissionNote,
@@ -172,6 +173,7 @@ export function entityExportContext(entity: SavedEntity): TemplateContext {
   if (entity.kind === 'trait' || entity.kind === 'defect') {
     context['bonuses'] = bonuses(entity).map(entryLine);
     context['drawbacks'] = drawbacks(entity).map(entryLine);
+    context['others'] = neutrals(entity).map(entryLine);
     context['entries'] = entity.entries.map(entryLine);
     context['cost'] = traitCost(entity);
     context['slot'] = entity.usesTraitSlot ? 'Takes a trait slot' : '';

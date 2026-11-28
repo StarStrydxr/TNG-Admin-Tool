@@ -520,12 +520,19 @@ export interface Bounty extends EntityBase {
  * with no plus in it, and "Quirky: you must have one quirk of some kind" is a red drawback with
  * no minus. Guessing from the text would colour both wrong.
  */
+export const TRAIT_ENTRY_KINDS = ['bonus', 'drawback', 'neutral'] as const;
+export type TraitEntryKind = (typeof TRAIT_ENTRY_KINDS)[number];
+
 export interface TraitEntry {
   readonly id: string;
   /** "Genius", "Severable Bond". May be empty — a one-line trait needs no name. */
   readonly name: string;
   readonly text: string;
-  readonly kind: 'bonus' | 'drawback';
+  /**
+   * ◆ green, ◆ red or ◇ white. `neutral` is neither benefit nor cost — a rule of use, a
+   * restriction on who may take it, a narrative note (TNG Staff, 28 Nov 2026).
+   */
+  readonly kind: TraitEntryKind;
   /** The grey line under an entry — "Todo's schitzophrenia is a good example." */
   readonly note: string;
   /** Entries sharing one render under a single heading. '' is the main block. */

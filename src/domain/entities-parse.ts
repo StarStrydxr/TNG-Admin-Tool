@@ -238,7 +238,7 @@ function parseTraitEntries(value: unknown): readonly TraitEntry[] {
         ...(typeof raw['id'] === 'string' && raw['id'] ? { id: raw['id'] } : {}),
         name,
         text,
-        kind: raw['kind'] === 'drawback' ? 'drawback' : 'bonus',
+        kind: raw['kind'] === 'drawback' || raw['kind'] === 'neutral' ? raw['kind'] : 'bonus',
         note: str(raw['note']),
         condition: str(raw['condition']),
       }),

@@ -22,6 +22,9 @@ import {
   type Measurer,
   type ToneName,
 } from './card';
+import type { CardDecor } from './card-decor';
+import { pictureTreatment } from './card-decor';
+import type { LayerRole } from './card-motion';
 import type { ThemeTokens } from './theme';
 
 export interface Piece {
@@ -29,6 +32,17 @@ export interface Piece {
   readonly defs: string;
   /** How far down the cursor should move. */
   readonly height: number;
+  /**
+   * Which animation layer this starts (`card-motion.ts`). A piece with no role joins the layer
+   * of the piece before it — so a heading and the grid beneath it, pushed one after the other,
+   * move as one block.
+   */
+  readonly role?: LayerRole;
+}
+
+/** The same piece, starting a layer of the given role. */
+export function as(role: LayerRole, piece: Piece): Piece {
+  return { ...piece, role };
 }
 
 export const EMPTY_PIECE: Piece = { svg: '', defs: '', height: 0 };
@@ -52,11 +66,19 @@ export interface Box {
  * so a card for a character with no portrait still reads as designed rather than as broken. A
  * missing picture is never an error (CLAUDE.md §9).
  */
+/** How much of a down-fading band the name and subtitle can take up, from its bottom edge. */
+const TITLE_ZONE = 185;
+
 export function portraitBand(
   box: Box,
   href: string,
   tokens: ThemeTokens,
-  options: { readonly fade: 'down' | 'left'; readonly device: string; readonly align: string },
+  options: {
+    readonly fade: 'down' | 'left';
+    readonly device: string;
+    readonly align: string;
+    readonly decor?: CardDecor;
+  },
 ): Piece {
   const surface = tone(tokens, 'void-900');
   const vertical = options.fade === 'down';
@@ -72,10 +94,16 @@ export function portraitBand(
   ].join('');
 
   if (!href) {
+    // ⚠️ When the band fades down, the name sits over its bottom ~180 units (two lines and a
+    // subtitle). On a shallow band — the Brief's header — a centred device landed behind the name,
+    // so it is kept above that (28 Nov 2026). On the full-height card this changes nothing.
+    const centred = box.y + box.height / 2 + box.height * 0.18;
+    const baseline = vertical ? Math.min(centred, box.y + box.height - TITLE_ZONE) : centred;
+    const size = Math.min(box.height * 0.42, (baseline - box.y - 16) / 0.72);
     const device = svgText(options.device, {
       x: box.x + box.width / 2,
-      y: box.y + box.height / 2 + box.height * 0.18,
-      size: box.height * 0.42,
+      y: baseline,
+      size,
       tone: tone(tokens, 'void-700'),
       bold: true,
       anchor: 'middle',
@@ -91,17 +119,24 @@ export function portraitBand(
     };
   }
 
+  const treatment = options.decor
+    ? pictureTreatment(options.decor, box, tokens)
+    : { defs: '', imageAttrs: '', overlay: '' };
+
   const image =
     `<image x="${round(box.x)}" y="${round(box.y)}" width="${round(box.width)}" height="${round(
       box.height,
-    )}" preserveAspectRatio="${esc(options.align)}" href="${esc(href)}" xlink:href="${esc(href)}"/>`;
+    )}" preserveAspectRatio="${esc(options.align)}" href="${esc(href)}" xlink:href="${esc(
+      href,
+    )}"${treatment.imageAttrs}/>`;
 
   return {
     svg:
       svgRect(box.x, box.y, box.width, box.height, { fill: tone(tokens, 'void-850') }) +
       image +
+      treatment.overlay +
       svgRect(box.x, box.y, box.width, box.height, { fill: 'url(#card-scrim)' }),
-    defs: scrim,
+    defs: scrim + treatment.defs,
     height: box.height,
   };
 }

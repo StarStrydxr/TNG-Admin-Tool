@@ -23,7 +23,7 @@ import { traitEntry } from './traits';
 interface SeedEntry {
   readonly name: string;
   readonly text: string;
-  readonly kind?: 'bonus' | 'drawback';
+  readonly kind?: 'bonus' | 'drawback' | 'neutral';
   readonly note?: string;
   readonly condition?: string;
 }

@@ -27,19 +27,19 @@ function newImageId(): string {
   return crypto.randomUUID().replace(/-/g, '').slice(0, 24);
 }
 
+/** Read through a data URL: the window's CSP allows `img-src data:` but not `blob:`. */
 function loadBitmap(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve(img);
+    const failed = () => reject(new Error('That file could not be read as an image.'));
+    const reader = new FileReader();
+    reader.onerror = failed;
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = failed;
+      img.src = String(reader.result);
     };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('That file could not be read as an image.'));
-    };
-    img.src = url;
+    reader.readAsDataURL(file);
   });
 }
 

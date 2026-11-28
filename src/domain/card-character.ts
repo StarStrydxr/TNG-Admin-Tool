@@ -19,7 +19,6 @@ import {
   focusAlignment,
   hasBlock,
   presetById,
-  svgDocument,
   svgParagraph,
   svgText,
   tone,
@@ -29,8 +28,8 @@ import {
 } from './card';
 import {
   EMPTY_PIECE,
+  as,
   fits,
-  frame,
   gradeChip,
   headingRule,
   pairGrid,
@@ -46,10 +45,14 @@ import {
   GRADED_STAT_LABELS,
   effectiveReserves,
 } from './stats';
+import { DEFAULT_DECOR, decorGround, decorTrim, frameRadius, type CardDecor } from './card-decor';
+import { assembleDocument, documentSvg, type CardDocument } from './card-document';
 import type { ResolvedCardFonts } from './card-style';
 import type { ThemeTokens } from './theme';
 
 export interface CharacterCardInput {
+  /** Frame, pattern and picture treatment. Absent means the original look. */
+  readonly decor?: CardDecor;
   readonly character: Character;
   readonly options: CardOptions;
   readonly tokens: ThemeTokens;
@@ -67,14 +70,13 @@ export function effectiveBlocks(options: CardOptions): readonly string[] {
   return options.blocks.filter((block) => allowed.includes(block));
 }
 
-export function characterCardSvg(input: CharacterCardInput): string {
+export function characterCard(input: CharacterCardInput): CardDocument {
   const { character, options, tokens, measure } = input;
   const preset = presetById(options.presetId);
   const wide = preset.width > preset.height;
 
   const inset = wide ? 20 : 28;
   const pad = wide ? 40 : 44;
-  const radius = 26;
   const panel = {
     x: inset,
     y: inset,
@@ -85,8 +87,10 @@ export function characterCardSvg(input: CharacterCardInput): string {
   const shown = new Set(effectiveBlocks(options));
   const withPortrait = shown.has('portrait');
 
-  const pieces: Piece[] = [frame(preset.width, preset.height, inset, tokens)];
-  const clip = panelClip('card-panel', panel, radius);
+  const decor = input.decor ?? DEFAULT_DECOR;
+  const clip = panelClip('card-panel', panel, frameRadius(decor));
+  const ground = decorGround(preset.width, preset.height, inset, decor, tokens, clip);
+  const pieces: Piece[] = [{ ...ground, defs: clip.defs + ground.defs, role: 'ground' }];
 
   // ── The header region: picture, name, grade ────────────────────────────────────────────
   const bandBox = wide
@@ -103,6 +107,7 @@ export function characterCardSvg(input: CharacterCardInput): string {
         fade: wide ? 'left' : 'down',
         device: gradeAbbrev(character.grade),
         align: focusAlignment(options.focus),
+        decor,
       })
     : EMPTY_PIECE;
 
@@ -159,9 +164,9 @@ export function characterCardSvg(input: CharacterCardInput): string {
     // ⚠️ `clip.defs` has to travel with the markup that references it. Left out, `url(#…)`
     // resolves to nothing, the browser silently drops the clip, and the bled picture squares
     // off the panel's rounded corners.
-    { svg: clip.open + band.svg + clip.close, defs: clip.defs + band.defs, height: 0 },
-    { svg: header, defs: '', height: 0 },
-    chip,
+    { svg: clip.open + band.svg + clip.close, defs: band.defs, height: 0, role: 'picture' },
+    { svg: header, defs: '', height: 0, role: 'title' },
+    as('chip', chip),
   );
 
   // ── The stacked blocks ────────────────────────────────────────────────────────────────
@@ -189,7 +194,7 @@ export function characterCardSvg(input: CharacterCardInput): string {
       measure,
     );
     if (fits(cursor, block, contentLimit)) {
-      pieces.push(block);
+      pieces.push(as('block', block));
       cursor += block.height + gap;
     }
   }
@@ -214,7 +219,7 @@ export function characterCardSvg(input: CharacterCardInput): string {
     }
 
     const grid = pairGrid(textX, cursor + heading.height, textWidth, 3, pairs, tokens, measure);
-    pieces.push(heading, grid);
+    pieces.push(as('block', heading), grid);
     cursor += heading.height + grid.height + gap;
   }
 
@@ -251,7 +256,7 @@ export function characterCardSvg(input: CharacterCardInput): string {
       (character.innateTechnique.name ? 72 : 30) +
       Math.max(0, lines.length - 1) * 31 +
       12;
-    pieces.push({ svg: name + body, defs: '', height: 0 }, heading);
+    pieces.push(as('block', heading), { svg: name + body, defs: '', height: 0 });
     cursor += used + gap;
   }
 
@@ -260,6 +265,7 @@ export function characterCardSvg(input: CharacterCardInput): string {
     const left = [character.affiliation, character.occupation].filter(Boolean)[0] ?? '';
     const right = character.cursedRating ? `CR ${character.cursedRating}` : '';
     pieces.push({
+      role: 'footer',
       svg:
         svgText(left, {
           x: textX,
@@ -279,15 +285,22 @@ export function characterCardSvg(input: CharacterCardInput): string {
     });
   }
 
-  return svgDocument({
-    width: preset.width,
-    height: preset.height,
-    defs: pieces.map((piece) => piece.defs).join(''),
-    body: pieces.map((piece) => piece.svg).join(''),
-    fonts: input.fonts,
-    fontFaceCss: input.fontFaceCss,
-    title: `${characterDisplayName(character)} — ${preset.label}`,
-  });
+  pieces.push(...decorTrim(preset.width, preset.height, inset, decor, tokens));
+  return assembleDocument(
+    {
+      width: preset.width,
+      height: preset.height,
+      fonts: input.fonts,
+      fontFaceCss: input.fontFaceCss,
+      title: `${characterDisplayName(character)} — ${preset.label}`,
+    },
+    pieces,
+  );
+}
+
+/** The card as one SVG string — what the still exports write. */
+export function characterCardSvg(input: CharacterCardInput): string {
+  return documentSvg(characterCard(input));
 }
 
 /** Re-export so a caller needs one import for the whole feature. */
