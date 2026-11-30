@@ -230,6 +230,20 @@ pub fn write_card(
     Ok(path.to_string_lossy().to_string())
 }
 
+/// Write an image pack (`media/pack.ts` builds the bytes) to a `packs` folder of the
+/// destination. The extension is fixed: this writes packs and nothing else.
+pub fn write_pack(app: &AppHandle, stem: &str, bytes: Vec<u8>, destination: &str) -> Result<String, String> {
+    if bytes.len() < 16 || &bytes[..8] != b"TNGPACK\0" {
+        return Err("That is not an image pack, so it was not written.".to_string());
+    }
+    let mut dir = destination_dir(app, destination)?;
+    dir.push("packs");
+    fs::create_dir_all(&dir).map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
+    let path = dir.join(format!("{}.tngpack", safe_stem(stem)));
+    fs::write(&path, &bytes).map_err(|e| format!("Could not write {}: {e}", path.display()))?;
+    Ok(path.to_string_lossy().to_string())
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FoundNote {

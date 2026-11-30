@@ -18,25 +18,18 @@ import { documentSvg, type CardDocument } from '../domain/card-document';
 import {
   ambientLevel,
   buildTimeline,
-  embersAt,
+  noise,
   poseAt,
-  shimmerAt,
   type CardMotion,
   type LayerRole,
+  type Pose,
   type Timeline,
 } from '../domain/card-motion';
 import { encodeGif, even, playAnimation, recordVideo, type Animation } from './animation';
+import { BEHIND_WORDS, drawAmbient, type MotionColours } from './card-ambient-paint';
 import { loadSvg } from './cards';
 
-/** The token colours an animation paints with. */
-export interface MotionColours {
-  readonly background: string;
-  readonly ember: string;
-  readonly emberBright: string;
-  readonly shimmer: string;
-  /** Every token value, so the GIF palette can hold each one exactly. */
-  readonly all: readonly string[];
-}
+export type { MotionColours } from './card-ambient-paint';
 
 interface Bounds {
   readonly x: number;
@@ -105,53 +98,112 @@ export async function prepareCard(doc: CardDocument, scale: number): Promise<Pre
   return { width, height, scale: width / doc.width, layers };
 }
 
-function drawEmbers(
-  context: CanvasRenderingContext2D,
-  card: PreparedCard,
-  t: number,
-  level: number,
-  colours: MotionColours,
-): void {
-  if (level <= 0) return;
-  context.save();
-  for (const spark of embersAt(t, card.width / card.scale, card.height / card.scale)) {
-    const alpha = spark.alpha * level;
-    if (alpha <= 0.01) continue;
-    const colour = spark.bright ? colours.emberBright : colours.ember;
-    context.globalAlpha = alpha;
-    context.fillStyle = colour;
-    context.shadowColor = colour;
-    context.shadowBlur = spark.radius * 5 * card.scale;
+/** Uncover only part of a layer: a wipe, an iris or a diagonal cut. */
+function clipReveal(context: CanvasRenderingContext2D, b: Bounds, pose: Pose): void {
+  if (pose.revealX < 1 || pose.revealY < 1) {
     context.beginPath();
-    context.arc(spark.x * card.scale, spark.y * card.scale, spark.radius * card.scale, 0, Math.PI * 2);
-    context.fill();
+    context.rect(b.x, b.y, b.width * pose.revealX, b.height * pose.revealY);
+    context.clip();
   }
+  if (pose.iris < 1) {
+    context.beginPath();
+    const radius = (Math.hypot(b.width, b.height) / 2) * pose.iris;
+    context.arc(b.x + b.width / 2, b.y + b.height / 2, Math.max(0.5, radius), 0, Math.PI * 2);
+    context.clip();
+  }
+  if (pose.slash < 1) {
+    // Everything on the near side of a line running down-left, moving from the top-left corner.
+    const reach = (b.width + b.height) * pose.slash;
+    context.beginPath();
+    context.moveTo(b.x - 1, b.y - 1);
+    context.lineTo(b.x + reach, b.y - 1);
+    context.lineTo(b.x - 1, b.y + reach);
+    context.closePath();
+    context.clip();
+  }
+}
+
+/** The bright edge that follows a blade cut, drawn over the layer it is cutting in. */
+function drawSlashEdge(
+  context: CanvasRenderingContext2D,
+  b: Bounds,
+  pose: Pose,
+  colours: MotionColours,
+  scale: number,
+): void {
+  if (pose.slash >= 1 || pose.slash <= 0) return;
+  const reach = (b.width + b.height) * pose.slash;
+  context.save();
+  context.globalAlpha = pose.opacity;
+  context.strokeStyle = colours.emberBright;
+  context.shadowColor = colours.emberBright;
+  context.shadowBlur = 16 * scale;
+  context.lineWidth = 3 * scale;
+  // Only across the part being cut, not the whole card.
+  context.beginPath();
+  context.rect(b.x, b.y, b.width, b.height);
+  context.clip();
+  context.beginPath();
+  context.moveTo(b.x + reach, b.y);
+  context.lineTo(b.x, b.y + reach);
+  context.stroke();
   context.restore();
 }
 
-function drawShimmer(
+/** A torn signal: the layer drawn in strips, each knocked sideways by its own amount. */
+function drawSliced(
+  context: CanvasRenderingContext2D,
+  layer: PreparedLayer,
+  pose: Pose,
+  t: number,
+  scale: number,
+): void {
+  const strips = 14;
+  const b = layer.bounds;
+  const tick = Math.floor(t * 30);
+  const stripHeight = Math.ceil(b.height / strips);
+  for (let index = 0; index < strips; index += 1) {
+    const y = b.y + index * stripHeight;
+    const shift = (noise(index + tick * 17, 3) - 0.5) * 2 * pose.slices * 70 * scale;
+    context.drawImage(layer.image, 0, y, layer.image.width, stripHeight, shift, y, layer.image.width, stripHeight);
+  }
+}
+
+function filterFor(pose: Pose, scale: number): string {
+  const parts: string[] = [];
+  if (pose.blur > 0.05) parts.push(`blur(${(pose.blur * scale).toFixed(2)}px)`);
+  const brightness = (1 + pose.glow * 1.8) * (1 - pose.dim * 0.85);
+  if (brightness !== 1) parts.push(`brightness(${brightness.toFixed(3)})`);
+  if (pose.glow > 0) parts.push(`saturate(${(1 + pose.glow).toFixed(3)})`);
+  return parts.length ? parts.join(' ') : 'none';
+}
+
+function drawLayer(
   context: CanvasRenderingContext2D,
   card: PreparedCard,
+  layer: PreparedLayer,
+  pose: Pose,
   t: number,
-  level: number,
   colours: MotionColours,
 ): void {
-  const at = shimmerAt(t);
-  if (at === null || level <= 0) return;
-  const { width, height } = card;
-  const span = width + height;
-  const centre = -height + at * (span + height * 0.6);
-  const gradient = context.createLinearGradient(centre - 120 * card.scale, 0, centre + 120 * card.scale, height * 0.6);
-  gradient.addColorStop(0, 'transparent');
-  gradient.addColorStop(0.5, colours.shimmer);
-  gradient.addColorStop(1, 'transparent');
+  const b = layer.bounds;
   context.save();
-  // `soft-light` brightens a dark card and deepens a light one, so it reads on any theme.
-  context.globalCompositeOperation = 'soft-light';
-  context.globalAlpha = 0.55 * level;
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, width, height);
+  context.globalAlpha = pose.opacity;
+  context.translate(pose.dx * card.scale, pose.dy * card.scale);
+  if (pose.scale !== 1 || pose.rotate !== 0) {
+    const cx = b.x + b.width / 2;
+    const cy = b.y + b.height / 2;
+    context.translate(cx, cy);
+    if (pose.rotate !== 0) context.rotate((pose.rotate * Math.PI) / 180);
+    context.scale(pose.scale, pose.scale);
+    context.translate(-cx, -cy);
+  }
+  clipReveal(context, b, pose);
+  context.filter = filterFor(pose, card.scale);
+  if (pose.slices > 0.01) drawSliced(context, layer, pose, t, card.scale);
+  else context.drawImage(layer.image, 0, 0);
   context.restore();
+  drawSlashEdge(context, b, pose, colours, card.scale);
 }
 
 /** Paint the card as it stands at `t`. The one function every animated output goes through. */
@@ -166,45 +218,23 @@ export function drawFrame(
   context.save();
   context.globalAlpha = 1;
   context.globalCompositeOperation = 'source-over';
+  context.filter = 'none';
   context.fillStyle = colours.background;
   context.fillRect(0, 0, card.width, card.height);
 
   const level = ambientLevel(timeline, t);
-  // Embers drift over the picture but under the words, so the name is never behind a spark.
-  const emberAfter =
+  const behind = BEHIND_WORDS.includes(motion.ambient);
+  // Embers and ash drift over the picture but under the words, so a name is never behind a spark.
+  const ambientAfter =
     card.layers.find((layer) => layer.role === 'picture')?.id ?? card.layers[0]?.id ?? '';
 
   for (const layer of card.layers) {
     const pose = poseAt(timeline, layer.id, t);
-    if (pose.opacity > 0.001) {
-      const b = layer.bounds;
-      context.save();
-      context.globalAlpha = pose.opacity;
-      context.translate(pose.dx * card.scale, pose.dy * card.scale);
-      if (pose.scale !== 1) {
-        const cx = b.x + b.width / 2;
-        const cy = b.y + b.height / 2;
-        context.translate(cx, cy);
-        context.scale(pose.scale, pose.scale);
-        context.translate(-cx, -cy);
-      }
-      if (pose.revealX < 1 || pose.revealY < 1) {
-        context.beginPath();
-        context.rect(b.x, b.y, b.width * pose.revealX, b.height * pose.revealY);
-        context.clip();
-      }
-      if (pose.glow > 0) {
-        context.filter = `brightness(${1 + pose.glow * 1.8}) saturate(${1 + pose.glow})`;
-      }
-      context.drawImage(layer.image, 0, 0);
-      context.restore();
-    }
-    if (layer.id === emberAfter && motion.ambient === 'embers') {
-      drawEmbers(context, card, t, level, colours);
-    }
+    if (pose.opacity > 0.001) drawLayer(context, card, layer, pose, t, colours);
+    if (behind && layer.id === ambientAfter) drawAmbient(context, motion.ambient, card, t, level, colours);
   }
 
-  if (motion.ambient === 'shimmer') drawShimmer(context, card, t, level, colours);
+  if (!behind) drawAmbient(context, motion.ambient, card, t, level, colours);
   context.restore();
 }
 

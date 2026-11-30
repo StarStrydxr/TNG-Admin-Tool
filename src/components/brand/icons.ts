@@ -114,6 +114,13 @@ export const JUJUTSU_ICONS: Record<ShellIconId, readonly IconPart[]> = {
     { d: 'M5.4 8.6h13.2v11.6a1.2 1.2 0 0 1-1.2 1.2H6.6a1.2 1.2 0 0 1-1.2-1.2ZM8.3 10.8h1.5v7.6H8.3ZM11.25 10.8h1.5v7.6h-1.5ZM14.2 10.8h1.5v4.6h-1.5Z' },
   ],
 
+  // A framed landscape: a mountain under a sun — the picture kept for a place.
+  images: [
+    { d: 'M3 4.5h18a1.2 1.2 0 0 1 1.2 1.2v12.6a1.2 1.2 0 0 1-1.2 1.2H3a1.2 1.2 0 0 1-1.2-1.2V5.7A1.2 1.2 0 0 1 3 4.5ZM3.8 6.5v11h16.4v-11Z' },
+    { d: 'M5 16.4l4.4-6 3.2 4.1 2-2.5 4.4 4.4Z' },
+    { d: 'M15.8 7.6a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2Z' },
+  ],
+
   // Three things, tied together.
   situation: [
     { d: 'M12 5.2 5.4 17.8H18.6Z', stroke: 1.7 },

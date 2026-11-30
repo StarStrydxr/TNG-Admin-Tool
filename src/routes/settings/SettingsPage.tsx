@@ -10,6 +10,7 @@ import { VaultSyncSection } from './VaultSyncSection';
 import { TemplatesSection } from './TemplatesSection';
 import { RolesSection } from './RolesSection';
 import { CardStyleSection } from './CardStyleSection';
+import { CardTemplatesSection } from './CardTemplatesSection';
 import { ThemeSection } from './ThemeSection';
 import { WelcomeSection } from './WelcomeSection';
 
@@ -35,6 +36,7 @@ export function SettingsPage() {
       <InterfaceSection />
       <ThemeSection />
       <CardStyleSection />
+      <CardTemplatesSection />
       <BackgroundSection />
       <WelcomeSection />
       <AccessibilitySection />

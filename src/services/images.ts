@@ -23,7 +23,7 @@ const JPEG_QUALITY = 0.9;
 
 const cache = new Map<string, string>();
 
-function newImageId(): string {
+export function newImageId(): string {
   return crypto.randomUUID().replace(/-/g, '').slice(0, 24);
 }
 
@@ -152,4 +152,24 @@ export async function listImageNames(): Promise<ReadonlySet<string> | null> {
 
 export async function revealImageFolder(): Promise<void> {
   await call<void>('image_reveal');
+}
+
+/**
+ * Store bytes that are already final — a picture from a pack, or a library picture copied into
+ * a record — without decoding and re-encoding them. `ext` comes from the bytes themselves
+ * (`sniffPicture`), never from a file name.
+ */
+export async function storeImageBytes(bytes: Uint8Array, ext: string): Promise<string> {
+  return call<string>('image_save', { id: newImageId(), ext, bytes: Array.from(bytes) });
+}
+
+/** A stored picture's bytes, or null when the file is gone. */
+export async function readImageBytes(name: string): Promise<Uint8Array | null> {
+  const url = await readImage(name);
+  if (!url) return null;
+  const comma = url.indexOf(',');
+  const binary = atob(url.slice(comma + 1));
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
 }

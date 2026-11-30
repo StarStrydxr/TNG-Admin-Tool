@@ -10,16 +10,26 @@ import {
 import {
   AMBIENTS,
   AMBIENT_LABELS,
+  AMBIENT_NOTES,
   MOTION_PRESETS,
   MOTION_PRESET_LABELS,
   MOTION_PRESET_NOTES,
   MOTION_SPEEDS,
   MOTION_SPEED_LABELS,
+  SIGNATURE_PRESETS,
+  sharedPresets,
   type CardMotion,
+  type MotionPreset,
 } from '../../domain/card-motion';
+import { CARD_KIND_LABELS, type CardKind } from '../../domain/card-style';
 import { CARD_FIELD } from './fieldStyles';
 
 interface DressProps {
+  /**
+   * Which kind this is for — its own signature entrances are listed first. Absent (a template,
+   * which draws every kind) lists every entrance in one run.
+   */
+  readonly kind?: CardKind;
   readonly decor: CardDecor;
   readonly motion: CardMotion;
   readonly onDecor: (patch: Partial<CardDecor>) => void;
@@ -58,7 +68,7 @@ function Select<T extends string>({ label, value, options, labels, onChange }: S
  * the next one too — the same standing as the card's fonts and colours. Used on the card panel
  * and in Settings → Card fonts and colours, so the two can never offer different options.
  */
-export function CardDressFields({ decor, motion, onDecor, onMotion }: DressProps) {
+export function CardDressFields({ kind, decor, motion, onDecor, onMotion }: DressProps) {
   return (
     <div className="space-y-4">
       <fieldset>
@@ -91,13 +101,39 @@ export function CardDressFields({ decor, motion, onDecor, onMotion }: DressProps
       <fieldset>
         <legend className="mb-1.5 text-xs font-medium text-ash-300">Motion</legend>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Select
-            label="Entrance"
-            value={motion.preset}
-            options={MOTION_PRESETS}
-            labels={MOTION_PRESET_LABELS}
-            onChange={(preset) => onMotion({ preset })}
-          />
+          <label className="flex flex-col gap-1">
+            <span className="text-xs text-ash-400">Entrance</span>
+            <select
+              className={CARD_FIELD}
+              value={motion.preset}
+              onChange={(event) => onMotion({ preset: event.target.value as MotionPreset })}
+            >
+              {kind ? (
+                <>
+                  <optgroup label={`Made for ${CARD_KIND_LABELS[kind].toLowerCase()}`}>
+                    {SIGNATURE_PRESETS[kind].map((preset) => (
+                      <option key={preset} value={preset}>
+                        {MOTION_PRESET_LABELS[preset]}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Any card">
+                    {sharedPresets(kind).map((preset) => (
+                      <option key={preset} value={preset}>
+                        {MOTION_PRESET_LABELS[preset]}
+                      </option>
+                    ))}
+                  </optgroup>
+                </>
+              ) : (
+                MOTION_PRESETS.map((preset) => (
+                  <option key={preset} value={preset}>
+                    {MOTION_PRESET_LABELS[preset]}
+                  </option>
+                ))
+              )}
+            </select>
+          </label>
           <Select
             label="Afterwards"
             value={motion.ambient}
@@ -129,8 +165,7 @@ export function CardDressFields({ decor, motion, onDecor, onMotion }: DressProps
         </div>
         <p className="mt-1.5 text-[11px] text-ash-500">
           {MOTION_PRESET_NOTES[motion.preset]}
-          {motion.ambient === 'embers' ? ' Embers drift up behind the words once it arrives.' : ''}
-          {motion.ambient === 'shimmer' ? ' A glint of light passes over every few seconds.' : ''}
+          {AMBIENT_NOTES[motion.ambient] ? ` ${AMBIENT_NOTES[motion.ambient]}` : ''}
         </p>
         <label className="mt-2 flex items-center gap-1.5 text-xs text-ash-300">
           <input

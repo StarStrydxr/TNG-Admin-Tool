@@ -228,9 +228,9 @@ export function EntityDetail({ entity, viewer, onSave, onDelete, onOpen }: Entit
         </p>
       </section>
 
-      {/* Only the two kinds that have a layout. The rest fall back to print and markdown,
+      {/* Only the kinds that have a layout. The rest fall back to print and markdown,
           the same way `templateFor` falls back rather than writing an empty file. */}
-      {entity.kind === 'clan' || entity.kind === 'mission' ? (
+      {entity.kind === 'clan' || entity.kind === 'mission' || entity.kind === 'cursed-tool' ? (
         <CardSection subject={entity} />
       ) : null}
 

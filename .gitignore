@@ -35,3 +35,13 @@ config.json
 # A lockfile generated on Linux omits the Windows-only optional binaries this
 # project needs (see the npm/rollup optional-dependency split), so the one that
 # ships must be generated on the Windows machine.
+
+# ── Image packs ────────────────────────────────────────────────────────────────
+# The photo and artwork packs (library-photos/, any .tngpack) are built for the
+# image library and shared as files, not from the repo: they are large, and every
+# picture in them carries its own licence and credit, which belongs with the pack.
+/library-photos/
+*.tngpack
+
+# A git bundle made to carry a release to a machine without access; never content.
+*.bundle

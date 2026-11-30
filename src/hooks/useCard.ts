@@ -17,7 +17,6 @@ import {
   approximateMeasurer,
   defaultBlocks,
   defaultCardOptions,
-  presetById,
   presetsForKind,
   tone,
   type CardBlock,
@@ -33,9 +32,13 @@ import {
   cardFileStem,
   cardKindOf,
   cardSubjectFolder,
+  drawingFonts,
   renderCardDocument,
+  sheetSectionsFor,
   type CardSubject,
 } from '../domain/card-render';
+import type { SectionChoice } from '../domain/sheet-content';
+import type { SheetSettings } from '../domain/sheet-style';
 import type { ThemeTokens } from '../domain/theme';
 import { isCharacter } from '../domain/sheet';
 import {
@@ -49,6 +52,7 @@ import {
 import { revealExportsFolder } from '../services/exports';
 import { readImage } from '../services/images';
 import { useAnnouncer } from './useAnnouncer';
+import { useCardStyle, type CardStyleState } from './useCardStyle';
 import { useSettings } from './useSettings';
 
 export interface CardState {
@@ -75,6 +79,13 @@ export interface CardState {
   readonly fonts: ResolvedCardFonts;
   readonly briefing: BriefingSettings;
   readonly setBriefing: (patch: Partial<BriefingSettings>) => void;
+  /** The full sheet's style for this kind, and the sections it can switch off. */
+  readonly sheet: SheetSettings;
+  readonly setSheet: (patch: Partial<SheetSettings>) => void;
+  /** The faction or clan template drawing this card, the ones it could use, and matching. */
+  readonly looks: CardStyleState;
+  readonly sheetSections: readonly SectionChoice[];
+  readonly toggleSection: (id: string) => void;
   readonly setBusy: (busy: boolean) => void;
   readonly setError: (message: string) => void;
   readonly width: number;
@@ -109,13 +120,14 @@ export function useCard(subject: CardSubject): CardState {
     );
   }
 
-  const { settings, setCardStyle } = useSettings();
+  const { settings } = useSettings();
   const { announce } = useAnnouncer();
 
   const kind = cardKindOf(subject);
-  const style = settings.cardStyles[kind];
-
   const [options, setAll] = useState<CardOptions>(() => defaultCardOptions(kind));
+  // The kind's style, or the faction or clan template drawing this card — and where edits go.
+  const looks = useCardStyle(kind, subject, options.template);
+  const { style, setDecor, setMotion, setSheet, setBriefing } = looks;
   const [portrait, setPortrait] = useState('');
   const [fontFaceCss, setFontFaceCss] = useState('');
   const [busy, setBusy] = useState(false);
@@ -156,43 +168,45 @@ export function useCard(subject: CardSubject): CardState {
     [style, settings.theme.seed, settings.appearance.highContrast],
   );
 
+  // A sheet in Dossier or Terminal brings its own face, and has to be measured in it.
+  const drawFonts = useMemo(
+    () => drawingFonts(options, style.sheet, fonts),
+    [options, style.sheet, fonts],
+  );
+
   // Exact widths where a canvas exists, the deterministic approximation where one does not —
   // a plain `npm run dev` tab, or a test.
   const measure = useMemo(
-    () => (typeof document === 'undefined' ? approximateMeasurer() : canvasMeasurer(fonts)),
-    [fonts],
+    () => (typeof document === 'undefined' ? approximateMeasurer() : canvasMeasurer(drawFonts)),
+    [drawFonts],
   );
 
-  const preset = presetById(options.presetId);
   const allowedBlocks = defaultBlocks(kind, options.presetId);
 
   const decor = style.decor;
   const motion = style.motion;
+  const sheet = style.sheet;
   const doc = useMemo(
     () =>
-      renderCardDocument({ subject, options, tokens, measure, portrait, fonts, fontFaceCss, decor }),
-    [subject, options, tokens, measure, portrait, fonts, fontFaceCss, decor],
+      renderCardDocument({ subject, options, tokens, measure, portrait, fonts, fontFaceCss, decor, sheet }),
+    [subject, options, tokens, measure, portrait, fonts, fontFaceCss, decor, sheet],
   );
   const svg = useMemo(() => documentSvg(doc), [doc]);
 
-  const setDecor = useCallback(
-    (patch: Partial<CardDecor>) => setCardStyle(kind, { decor: { ...decor, ...patch } }),
-    [setCardStyle, kind, decor],
-  );
-  const setMotion = useCallback(
-    (patch: Partial<CardMotion>) => setCardStyle(kind, { motion: { ...motion, ...patch } }),
-    [setCardStyle, kind, motion],
-  );
-  const setBriefing = useCallback(
-    (patch: Partial<BriefingSettings>) => setCardStyle(kind, { briefing: { ...style.briefing, ...patch } }),
-    [setCardStyle, kind, style.briefing],
-  );
+  const toggleSection = useCallback((id: string) => {
+    setAll((current) => ({
+      ...current,
+      hidden: current.hidden.includes(id)
+        ? current.hidden.filter((item) => item !== id)
+        : [...current.hidden, id],
+    }));
+  }, []);
 
   const writeFile = useCallback(
     async (ext: CardFileExt, bytes: Uint8Array, stem?: string) => {
       const path = await writeCard({
         folder: cardSubjectFolder(subject),
-        stem: stem ?? cardFileStem(subject, options),
+        stem: stem ?? cardFileStem(subject, options, sheet),
         format: ext,
         bytes,
         destination: settings.exportDirectory,
@@ -201,7 +215,7 @@ export function useCard(subject: CardSubject): CardState {
       announce(`Card written to ${path}`);
       return path;
     },
-    [subject, options, settings.exportDirectory, announce],
+    [subject, options, sheet, settings.exportDirectory, announce],
   );
 
   const setOptions = useCallback(
@@ -235,8 +249,9 @@ export function useCard(subject: CardSubject): CardState {
       try {
         const bytes = await cardBytes({
           svg,
-          width: preset.width,
-          height: preset.height,
+          // The document's own size, not the preset's: a sheet is as tall as its content.
+          width: doc.width,
+          height: doc.height,
           scale: options.scale,
           background: tone(tokens, 'void-950'),
           format,
@@ -250,7 +265,7 @@ export function useCard(subject: CardSubject): CardState {
         setBusy(false);
       }
     },
-    [svg, preset, options, tokens, writeFile, announce],
+    [svg, doc, options, tokens, writeFile, announce],
   );
 
   return {
@@ -270,10 +285,15 @@ export function useCard(subject: CardSubject): CardState {
     fonts,
     briefing: style.briefing,
     setBriefing,
+    sheet,
+    setSheet,
+    looks,
+    sheetSections: sheetSectionsFor(kind),
+    toggleSection,
     setBusy,
     setError,
-    width: preset.width,
-    height: preset.height,
+    width: doc.width,
+    height: doc.height,
     presets: presetsForKind(kind),
     allowedBlocks,
     exportCard,

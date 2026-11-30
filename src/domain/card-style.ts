@@ -23,15 +23,17 @@ import { DEFAULT_BRIEFING, type BriefingSettings } from './briefing';
 import { DEFAULT_DECOR, type CardDecor } from './card-decor';
 import { DEFAULT_MOTION, type CardMotion } from './card-motion';
 import { resolveFontStack, type FontChoice } from './fonts';
+import { DEFAULT_SHEET, type SheetSettings } from './sheet-style';
 import { buildThemeTokens, defaultSeed, type ThemeSeed, type ThemeTokens } from './theme';
 
-export const CARD_KINDS = ['character', 'clan', 'mission'] as const;
+export const CARD_KINDS = ['character', 'clan', 'mission', 'cursed-tool'] as const;
 export type CardKind = (typeof CARD_KINDS)[number];
 
 export const CARD_KIND_LABELS: Record<CardKind, string> = {
   character: 'Character cards',
   clan: 'Clan cards',
   mission: 'Mission cards and briefs',
+  'cursed-tool': 'Cursed tool cards',
 };
 
 /**
@@ -65,6 +67,11 @@ export interface CardStyle {
    * mission kind uses it; the others carry the default so every kind has one shape.
    */
   readonly briefing: BriefingSettings;
+  /**
+   * The full sheet's style — see `sheet-style.ts`. Only characters and cursed tools have a sheet;
+   * the others carry the default so every kind has one shape.
+   */
+  readonly sheet: SheetSettings;
 }
 
 export const DEFAULT_CARD_FONT: FontChoice = 'sans';
@@ -77,6 +84,7 @@ export function defaultCardStyle(): CardStyle {
     decor: DEFAULT_DECOR,
     motion: DEFAULT_MOTION,
     briefing: DEFAULT_BRIEFING,
+    sheet: DEFAULT_SHEET,
   };
 }
 
@@ -85,6 +93,7 @@ export function defaultCardStyles(): Record<CardKind, CardStyle> {
     character: defaultCardStyle(),
     clan: defaultCardStyle(),
     mission: defaultCardStyle(),
+    'cursed-tool': defaultCardStyle(),
   };
 }
 

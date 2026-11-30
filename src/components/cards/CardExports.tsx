@@ -102,6 +102,14 @@ export function CardExports({ card, motion }: ExportsProps) {
         GIF plays by itself when posted; {videoLabel ?? 'a video'} is sharper but waits for a
         click. Cards are written to a <code className="text-ash-400">cards</code> folder beside
         your exports.
+        {options.presetId === 'sheet' ? (
+          <>
+            {' '}
+            A sheet is a tall picture, so its GIF is larger than a card&apos;s — a full character
+            sheet is about 3 MB with embers, and an aura or shimmer can take it past Discord&apos;s
+            upload limit. The MP4 stays small.
+          </>
+        ) : null}
       </p>
 
       {card.lastPath ? (

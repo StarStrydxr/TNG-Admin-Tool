@@ -132,6 +132,11 @@ fn card_write(
 }
 
 #[tauri::command]
+fn pack_write(app: AppHandle, stem: String, bytes: Vec<u8>, destination: String) -> Result<String, String> {
+    exports::write_pack(&app, &stem, bytes, &destination)
+}
+
+#[tauri::command]
 fn exports_reveal(app: AppHandle, destination: String) -> Result<(), String> {
     exports::reveal_exports(&app, &destination)
 }
@@ -200,6 +205,7 @@ pub fn run() {
             templates_reveal,
             export_write,
             card_write,
+            pack_write,
             exports_reveal,
             notes_read,
             backup_create,

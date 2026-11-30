@@ -8,6 +8,7 @@
  * Pure.
  */
 
+import { builtInTemplates, type CardTemplate } from './card-template';
 import { DEFAULT_SHELL, type ShellSettings } from './shell';
 import { DEFAULT_WELCOME, type WelcomeSettings } from './welcome';
 import type { FontChoice } from './fonts';
@@ -147,6 +148,13 @@ export interface Settings {
    */
   readonly cardStyles: Record<CardKind, CardStyle>;
   /**
+   * Named styles for factions and clans (`domain/card-template.ts`), the shipped ones first.
+   * Additive: a config.json written before these existed parses with every built-in as shipped.
+   */
+  readonly cardTemplates: readonly CardTemplate[];
+  /** Draw a record's card in the template its clan or faction matches. On by default. */
+  readonly cardTemplatesAuto: boolean;
+  /**
    * Which seeded trait ids have already been offered to the vault.
    *
    * ⚠️ **Bookkeeping, not a preference**, and it exists because the obvious guard was wrong.
@@ -187,6 +195,8 @@ export function defaultSettings(): Settings {
     defaultDifficulty: DEFAULT_DIFFICULTY_ID,
     defaultHosts: '',
     cardStyles: defaultCardStyles(),
+    cardTemplates: builtInTemplates(),
+    cardTemplatesAuto: true,
     seededTraits: [],
     welcome: DEFAULT_WELCOME,
     shell: DEFAULT_SHELL,

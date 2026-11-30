@@ -8,6 +8,7 @@ import { CursedObjectGeneratorPage } from './cursed-object-generator/CursedObjec
 import { CursedToolGeneratorPage } from './cursed-tool-generator/CursedToolGeneratorPage';
 import { MissionGeneratorPage } from './mission-generator/MissionGeneratorPage';
 import { NpcGeneratorPage } from './npc-generator/NpcGeneratorPage';
+import { ImageLibraryPage } from './images/ImageLibraryPage';
 import { LibraryPage } from './library/LibraryPage';
 import { LorePage } from './lore/LorePage';
 import { SettingsPage } from './settings/SettingsPage';
@@ -19,6 +20,7 @@ import { VaultPage } from './vault/VaultPage';
 export type ModuleId =
   | 'vault'
   | 'library'
+  | 'images'
   | 'lore'
   | 'clans'
   | 'traits'
@@ -78,6 +80,13 @@ export const MODULES: readonly ModuleDefinition[] = [
     label: 'Library',
     blurb: 'Everything you have saved, in folders that are folders on disk.',
     Page: LibraryPage,
+  },
+  {
+    id: 'images',
+    group: 'records',
+    label: 'Image Library',
+    blurb: 'Pictures kept for missions and situations, shared between staff as packs.',
+    Page: ImageLibraryPage,
   },
   {
     id: 'lore',

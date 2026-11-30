@@ -130,16 +130,18 @@ TNG-Claude/
 │   ├── components/               # shared presentational components
 │   │   ├── brand/                #   the seal, brush marks, icon set and welcome overlay (§9)
 │   │   ├── cards/                #   the card panel's parts: preview, look and motion, exports (§9)
+│   │   ├── images/               #   the image library's browser, captions, picker and packs (§9)
 │   │   └── shell/                #   the two interfaces: JujutsuShell and ClassicShell (§9)
 │   ├── assets/factions/          # the UN-PACT crest, as a shape-only alpha mask (§9)
 │   ├── domain/                   # ⬅ PURE. Types + rules. No React, no Tauri, no I/O.
 │   ├── generators/               # ⬅ PURE. (tables, seed) => draft. No React, no Tauri, no I/O.
-│   ├── media/                    # hand-written encoders — the GIF and MP4 writers (§9). No Tauri, no I/O.
+│   ├── media/                    # hand-written encoders — the GIF and MP4 writers, image packs (§9). No Tauri, no I/O.
 │   ├── services/                 # ⬅ THE ONLY PLACE THAT CALLS TAURI
 │   │   ├── storage.ts            #   vault read/write
 │   │   ├── tables.ts             #   table loading + user overlay
 │   │   ├── claude.ts             #   expansion requests
 │   │   ├── animation.ts          #   play / GIF / video for anything animated (§9)
+│   │   ├── library.ts            #   the image library: add, dedupe, packs, copy into a record (§9)
 │   │   ├── briefing/             #   the briefing films' three painters (§9)
 │   │   └── transport.ts          #   invoke() wrapper — the single swap point
 │   ├── state/
@@ -185,11 +187,12 @@ TNG-Claude/
 │   ├── characters/*.json
 │   ├── npcs/*.json
 │   └── missions|bounties|curses|cursed-objects|cursed-tools|techniques|shikigami|
-│       lore|clans|traits|defects/
+│       lore|clans|traits|defects|library/
 ├── tables/                  # USER tables — overlay canon, never overwrite it
 ├── templates/               # USER export templates — override the bundled ones by file name
 ├── images/                  # portraits and reference pictures; records store only the name
 ├── exports/                 # markdown written by the export action, mirroring record folders
+│   └── packs/               #   image packs (.tngpack) written from the Image Library
 ├── backups/                 # dated folder copies; never itself backed up
 └── logs/
     ├── claude-usage.jsonl   # granular, one line per call
@@ -1079,12 +1082,14 @@ picture in a spoiler line for Dan to attach rather than pretending to link it.
 
 **Cards and backdrops**
 
-A graphic of a record, made to be posted in a channel. Three kinds: **character** (card,
-backdrop), **clan** (card, backdrop) and **mission** (card, backdrop, **briefing** — a tall
-poster carrying the whole posting, offered to missions only by `presetsForKind`). The shared
-furniture is `domain/card-blocks.ts`, the per-kind layouts are `card-character.ts`,
-`card-clan.ts` and `card-mission.ts`, and `card-render.ts` is the one door into all three —
-a fourth kind is a case in one switch rather than a change in the hook and the panel as well.
+A graphic of a record, made to be posted in a channel. Four kinds: **character** (card,
+backdrop, **sheet**), **clan** (card, backdrop), **mission** (card, backdrop, **briefing** — a
+tall poster carrying the whole posting) and, since 29 Nov 2026, **cursed tool** (card, backdrop,
+sheet). `presetsForKind` decides which kind offers which shape. The shared furniture is
+`domain/card-blocks.ts` and `card-text-blocks.ts`, the per-kind layouts are `card-character.ts`,
+`card-clan.ts`, `card-mission.ts` and `card-cursed-tool.ts`, the full sheet is `sheet-*.ts`
+(below), and `card-render.ts` is the one door into all of them — the fourth kind really was a
+case in one switch, plus its labels.
 
 - **Built as SVG, and that bought three things for no dependency** (§10). PNG and JPEG come
   from `canvas.toBlob`, the same canvas `services/images.ts` already uses to downscale a
@@ -1246,6 +1251,105 @@ the card itself, and in Settings → *Card fonts, colours and motion*.
   band; on the Brief's shallow header it landed behind a two-line title. `portraitBand` keeps
   it clear of the bottom `TITLE_ZONE` of a band that fades downwards, which changes nothing on
   the full-height card.
+
+**Full sheets, cursed tool cards and the second batch of motion**
+
+Requested by TNG Staff on 29 Nov 2026: "more styles for the card animations for each card type",
+"an exportable image and animation gif for the entire character sheet with a lot of different
+styles to choose from", and "a character sheet for Cursed Tools, with the same benefits".
+
+- **The sheet is a shape, not a new panel.** `sheet` sits beside card and backdrop in
+  `CARD_PRESETS`, offered to characters and cursed tools. Choosing it swaps the block checkboxes
+  for a style picker and a section list (`SheetFields.tsx`); everything else — the look, the
+  palette, the motion, PNG/JPEG/SVG/GIF/MP4, the `cards` folder — is the card panel's own.
+- **Content once, drawn eight ways.** `sheet-content.ts` and `sheet-character.ts` turn a record
+  into a header and a run of sections (pairs, prose, lists, a named technique) with nothing about
+  looks in them; `sheet-layout.ts` draws that in a style. So eight styles cannot disagree about
+  what a sheet says. Empty fields and sections leave themselves out rather than printing a label
+  with nothing under it.
+- **A style is a recipe** (`sheet-style.ts`): a header (band, side photo, centred portrait, manga
+  banner, console), a heading (bar, stamp, brush, slant, prompt, spine, tab, rule), a container,
+  one or two columns, a bullet and an ornament. Registry, Dossier, Scroll, Manga, Terminal,
+  Codex, Ofuda, Minimal. It stacks with the kind's frame, pattern, picture treatment and palette.
+  Remembered per kind in `CardStyle.sheet`; which sections are switched off is per sheet
+  (`CardOptions.hidden`).
+- ⚠️ **A sheet is as tall as its content.** Width 1000, height worked out by the layout and
+  carried on the `CardDocument`; `useCard` reads `doc.width`/`doc.height`, never the preset's,
+  for the still size and the raster. Capped at `MAX_HEIGHT` (7000): a section that would cross it
+  is left out whole, as `fits()` does on a card. Two columns fill whichever is shorter; a `span`
+  section (stats, technique, backstory, mission log) evens them first and takes the full width.
+- ⚠️ **Dossier and Terminal bring their own face** (Courier New / Cascadia Mono stacks, local
+  only, §1). `drawingFonts` returns the faces a graphic is drawn in, and `useCard` builds the
+  measurer from the same stacks — measuring in one face and drawing in another overflows.
+- **Pair values wrap to two lines and break after a hyphen** (`wrapAtHyphens`). One line with an
+  ellipsis is right on a card; in a sheet's narrow column it hid "Japanese-British".
+- ⚠️ **`notes` never reaches a sheet or a cursed tool card**, for the reason the mission card
+  leaves out `trueSituation`: a picture has no spoiler tags. `sheet-graphic.test.ts` and
+  `card-kinds.test.ts` check every style and shape.
+- ⚠️ **Nothing on a sheet calculates a stat** (§4) — stats print as typed, effective reserves is
+  the one derived reading, shown only when it differs, exactly as on the card.
+- **Seventeen entrances now, and each kind has two of its own.** `card-motion-presets.ts` holds
+  the list, the recipes and `SIGNATURE_PRESETS`: Domain Expansion and Awakening for characters,
+  Banner unfurl and Seal press for clans, Dossier and Intercept for missions, Forge and Blade cut
+  for cursed tools; Focus pull, Cascade, Iris and Drop are shared. The panel lists a kind's
+  signatures first, but every entrance works on every kind — a signature is a suggestion.
+- **New pose channels** (`card-pose.ts`): rotate, iris, slash, dim, blur and slices (a torn
+  signal). `drawFrame` turns them into clips, `context.filter` and strip-by-strip drawing; the
+  blade cut's bright edge is clipped to the layer it is cutting. ⚠️ Every curve must end exactly
+  on `REST` at `p = 1` — `poseAt` returns `REST` itself once a track ends, so a curve that ended
+  at `sin(π)` (6e-17) or anything else would jump on the next frame. `card-motion.test.ts` checks
+  all twenty.
+- ⚠️ **A long stack is staggered tighter, not longer.** A sheet has up to twenty blocks; at a
+  card's stagger that was three seconds of waiting. The blocks share at most `BLOCK_WINDOW`
+  (2.2 s) between them.
+- **Six ambients** (`card-ambient.ts`, painted by `services/card-ambient-paint.ts`): embers and
+  shimmer, plus falling ash, a cursed aura, scanlines and crackle. All deterministic.
+- ⚠️ **An ambient that changes every pixel is GIF weight.** Rolling scanlines made a short
+  sheet's GIF 10.7 MB; the lines now stand still and only the bar rolls (3.7 MB). The aura
+  changes all four edges, so it is stepped at 8 a second and the GIF writer folds the frames
+  between (5.6 → 4.2 MB on a tool sheet). A full character sheet is about 1.5–3 MB with no
+  ambient or embers, but **13.5 MB with the aura** — past Discord's limit. The panel says so for
+  sheets; the MP4 stays small. Weigh any new ambient against a sheet's GIF before shipping it.
+- Measured in a real browser (headless Chrome, the app's own code): a full character sheet in
+  Manga with Cascade and embers encodes in about 8 s, 600×2600, 3.2 MB.
+
+**Card templates for factions and clans**
+
+Requested by TNG Staff on 29 Nov 2026: "Card styles for known factions and clans, and enable
+customization of those templates". `domain/card-template.ts`, the shipped set in
+`card-template-presets.ts`, the editor in Settings → *Card templates*.
+
+- **A template is a named look plus who it is for**: a palette (six seeds), two faces, a
+  frame/pattern/picture, a motion and a sheet style, and lists of faction and clan names.
+  `templateStyle` lays it over the kind's `CardStyle`; the briefing film stays the kind's.
+- **Shipped:** Jujutsu Sorcerers, Curse Users, Curses (the app's own three faction theme seeds),
+  UN-PACT and Deltaforce (the accents `FACTION_ACCENTS` sampled from their emblems), Rebel
+  groups, Neutral, and the Masami Clan (seeded into every vault). Each is editable, can be
+  switched off, and resets to as shipped; it cannot be deleted. Staff add, duplicate and delete
+  their own, and any clan record with no template is offered one in a click.
+- ⚠️ **The palettes are data, like `THEME_PRESETS`** — the same precedent, and the same rule:
+  nothing reaches a card except through `buildThemeTokens`. `card-template.test.ts` renders
+  every template on every kind and shape and fails on a colour that is not one of its tokens,
+  and holds every shipped palette to AAA body text, the bar the theme presets meet. The Masami
+  gold is an invention; the clan document gives a motto, not colours.
+- **Matching** (`matchTemplate`): the record's clan first, then its faction, then its
+  affiliation (a character); a clan record by its own name; a mission by who it is for; a cursed
+  tool never — it is styled by hand. Names compare loosely (`nameKey`): case, punctuation, a
+  leading "The" and "Clan" either side are ignored. First enabled template in list order wins.
+- **Each card picks** `auto`, `none` (the kind's own style) or a template by id
+  (`CardOptions.template`, per card, not saved). A template picked by name is honoured even
+  when switched off; `auto` only finds enabled ones, and nothing when *Match automatically* is
+  off in Settings (`cardTemplatesAuto`).
+- ⚠️ **An edit goes to whatever is drawing the card** (`hooks/useCardStyle.ts`). Under a
+  template, the panel's look, motion and sheet-style controls edit that template for every card
+  it draws; the picker's note says so in as many words, every time. Palette and faces are edited
+  only in Settings, as the kind's are.
+- ⚠️ **This is not §9's rejected auto-theme.** That was the *interface* repainting as you moved
+  between records. A template changes the graphic *of* a record, which is its purpose, and the
+  panel always names the template, why it was chosen and how to turn it off.
+- Additive in `config.json`: a built-in the file does not mention is added as shipped (so a
+  template shipped later reaches everybody), a mentioned one keeps its edits, an entry with no
+  id is dropped, a bad colour falls back to the shipped one.
 
 **Animated exports — GIF and video**
 
@@ -1705,6 +1809,38 @@ Drive- or OneDrive-synced folder work with no network code (§1).
 - Neither is an exception to §1. There is still no cloud, no sync and no account; these just
   make moving data off the machine something the user does deliberately.
 
+**The image library**
+
+A shared stock of pictures for missions and scenarios — places, weather, moods — kept apart
+from the pictures records already own. `domain/library.ts` (the record and its rules),
+`services/library.ts`, `media/pack.ts`, `components/images/`, `routes/images/`.
+
+- **A record of its own**, `LibraryImage`, in vault collection `library`; its file sits in the
+  same `images/` folder as every other picture. Title, tags, credit, licence and source are
+  free text, with tag suggestions grouped by place, time, weather, mood and region.
+- ⚠️ **Choosing a library picture copies it.** "From library…" in `ImagePicker` stores a fresh
+  copy under a new name and gives the record that. A record never points into the library, so
+  deleting or re-captioning a library picture cannot break a mission, and the problems panel's
+  missing-picture check keeps meaning what it says.
+- **Duplicates by content, not by name.** Every picture carries the SHA-256 of the bytes it was
+  added from (Web Crypto, no dependency). Adding or importing a picture already held is
+  counted and skipped, so importing the same pack twice is harmless.
+- **Packs are how staff share it** — one `.tngpack` file, passed around by hand, because the app
+  never goes online (§1). A format of our own rather than a zip, so no dependency: `TNGPACK\0`,
+  a u32 version (1), a u32 header length, a JSON header of captions with offsets, then the
+  pictures as stored. Big-endian throughout. The decoder skips a bad entry rather than failing
+  the whole pack, and refuses any picture over 8 MB, the images folder's own ceiling.
+- **Writing goes through Rust** (`pack_write` in `exports.rs`, which checks the magic) into
+  `packs/` under the export folder; **reading needs no Rust** — the file input hands the bytes
+  to the decoder and each picture is stored with `storeImageBytes`.
+- ⚠️ **The licence gates sharing, not use.** `isShareable` passes public domain, CC0, CC BY and
+  CC BY-SA, own work, made for TNG and AI-generated; anything else (a stock site's own terms,
+  a blank) can be used locally but is held back from a pack unless the exporter chooses
+  *Include all*, after a warning naming how many. The licence must read exactly (`CC BY 2.0`, not
+  a sentence), and `needsCredit` flags a CC BY picture whose credit is still blank. This is a
+  nudge for honest staff, not enforcement.
+- The page's kanji are 画像 (*gazō*, pictures), added to `KANJI_SUBSET` and cut into the font.
+
 **Insignia and the faction themes**
 
 - Three presets — `sorcerer`, `curse-user`, `curse` — sit alongside the others and go through
@@ -1716,7 +1852,8 @@ Drive- or OneDrive-synced folder work with no network code (§1).
   reader and in a monochrome print. Everything inherits `currentColor`.
 - Themes never change on their own. A palette shifting as you move between records was
   considered and rejected as disorienting; `FACTION_THEME_FOR` is a suggestion the UI may
-  offer, not something that applies itself.
+  offer, not something that applies itself. (Card templates do match a record's faction or
+  clan — but they style the record's *graphic*, not the interface; see *Card templates*.)
 - The **background image** is a fixed pseudo-element behind everything, with opacity capped at
   `BACKGROUND_OPACITY_MAX` and blur on by default. The cap is an accessibility guarantee, not a
   style preference, and it is enforced in `settings-parse.ts` as well as in the slider — so
@@ -1791,10 +1928,10 @@ style as a preset for those who may prefer it"). `Settings.shell` holds `style` 
 
 **The Jujutsu icon set**
 
-`components/brand/icons.ts` — seventeen marks on a 24-unit grid, cut solid the way a crest or a
+`components/brand/icons.ts` — eighteen marks on a 24-unit grid, cut solid the way a crest or a
 seal is, where Classic's insignia are line art. `Insignia` is still the one door: it draws the
 same thirteen glyph ids from whichever set the interface calls for, so no caller knows there
-are two. Four more (`vault`, `library`, `situation`, `settings`) are pages rather than records.
+are two. Five more (`vault`, `library`, `images`, `situation`, `settings`) are pages rather than records.
 
 - ⚠️ **Original, and from the setting's vocabulary rather than its artwork** — a torii, a
   sealed jar, a paper doll, a magatama, a hanging scroll, an abacus. Nothing is a logo, a
@@ -1813,14 +1950,14 @@ are two. Four more (`vault`, `library`, `situation`, `settings`) are pages rathe
 **The kanji**
 
 Each page has two (`MODULE_MARKS` in `domain/shell.ts`) — 名簿, 書庫, 伝承, 氏族, 特性, 欠陥,
-人物, 術式, 任務, 懸賞, 事案, 呪物, 呪具, 設定. Real words, and where the series has its own
+人物, 術式, 任務, 懸賞, 事案, 呪物, 呪具, 画像, 設定. Real words, and where the series has its own
 term for the thing (術式, 任務, 呪物, 呪具) that is the one used. Each carries a `reading` shown
 as a tooltip: they are decoration (`aria-hidden`, `lang="ja"`), but not a riddle.
 
 - **`markFor(id)` is the check that every page has one**: it indexes `MODULE_MARKS` by
   `ModuleId`, so a page added without a mark stops compiling.
 - **They are text in a subset font, not artwork.** `zen-antique-kanji-400-normal.woff2` holds
-  thirty characters in 11 KB (the whole face is 2 MB), under the same family name as the Latin
+  thirty-two characters in 11 KB (the whole face is 2 MB), under the same family name as the Latin
   files, so `font-display` reaches them with no extra class.
 - ⚠️ **`KANJI_SUBSET` is the one list, and a character outside it does not fail** — it falls
   back, silently, to whatever Japanese face Windows has, in a different style beside the ones
@@ -1977,7 +2114,7 @@ no chance of the two drifting apart.
 **Accessibility**
 - Three faces are **vendored** in `src/assets/fonts/` — OpenDyslexic and Atkinson
   Hyperlegible, which are reading faces the user chooses between, and **Zen Antique**, the
-  Jujutsu interface's display face: two Latin files and a thirty-character kanji subset (see
+  Jujutsu interface's display face: two Latin files and a thirty-two-character kanji subset (see
   **The house style** and **The kanji**, above). All SIL OFL 1.1. The licence
   files sit beside them and must stay there and ship with any build. Never swap these for a
   CDN link; that would break the offline rule.
@@ -2067,6 +2204,10 @@ Requested after the original plan, and slotted ahead of 3–5:
 | **2.7** | Second quality-of-life pass. ✅ Tag coherence made real, technique tables for all eleven types, the Situation roller, duplicate warnings, keyboard rolling, restore-from-backup, the in-app template editor, and booklet covers. `Curse` became a saveable entity along the way. |
 | **3.0** | The server's own formats. ✅ The character record became the OC template (§4), missions gained the posting format with rolled objectives and rewards, markdown export gained a second Discord-format template set chosen per export, and the harvester learned to read all three — NFKC folding plus the decorated headings, without which it could not read a single real posting. Difficulty then landed properly: Easy / Medium / Hard with Dan's own CR, TP, Yen and chest amounts, three reward buckets, Grade Ups, and the 3×/2× host payout (§9). Then the posting controls — a recommended-grade picker, slot steppers, a faction the posting is open to, placeholder rewards from the tier — plus an export preview, and the double scrollbar fixed. |
 | **4.0** | **v0.4.0 — Novax.** ✅ The Jujutsu interface and the house style released. The release name sits beside the version in the sidebar footer (`src/release.ts`; the number still comes from the three version files). The client is shared between TNG staff now, so the welcome greets "TNG Staff" when no name is set on the machine. |
+| **4.8** | **v0.4.2 — Novax.** ✅ Released 4.5 to 4.7 together: the image library and its packs, full sheets and cursed tool cards, the second batch of card motion, and card templates for factions and clans. The image packs themselves (`library-photos/`, `*.tngpack`) are kept out of the repo by `.gitignore` and shared as files. The Rust side changed (`pack_write`), so it needs a rebuild. |
+| **4.7** | Card templates. ✅ Named styles for the server's factions (Sorcerers, Curse Users, Curses, UN-PACT, Deltaforce, Rebel groups, Neutral) and the Masami Clan, matched from a record's clan or faction or picked per card, all editable in Settings, with templates of their own for any clan. |
+| **4.6** | Full sheets and more motion. ✅ The whole character sheet as one graphic in eight styles (Registry, Dossier, Scroll, Manga, Terminal, Codex, Ofuda, Minimal), still or animated; a cursed tool card, backdrop and sheet; twelve more entrances, two signatures per kind; falling ash, cursed aura, scanlines and crackle. No dependency added. |
+| **4.5** | The image library. ✅ A shared stock of mission and scenario pictures with titles, tags, credits and licences, searchable and browsable, picked into any record as a copy. Shared between staff as `.tngpack` files — a format of our own, deduplicated by content on import, with pictures whose licence doesn't allow sharing held back by default. A starter list of CC0 and public-domain photos was compiled for staff to add. No dependency added. |
 | **4.4** | **v0.4.1 — Novax.** ✅ Released 4.1 to 4.3 together: card dressing and motion, mission cards and Briefs from the generator, briefing films with faction styles, frame-exact video, the white diamond, and the still-export CSP fix. Same release name; a point release keeps the name it inherited (`src/release.ts`). |
 | **4.3** | Factions in the films. ✅ UN-PACT turns orange with its crest; Deltaforce joins as a faction and a fourth briefing style, an encrypted dispatch traced around its rank sigils (Assailant, Conjurer, Vessel); each faction's colour editable in the panel. |
 | **4.2.1** | Videos no longer lag at the start. ✅ Encoded frame by frame with WebCodecs at exact timestamps and wrapped by a hand-written MP4 writer (`media/mp4.ts`), instead of recorded in real time with `MediaRecorder`. |

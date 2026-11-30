@@ -58,7 +58,7 @@ export function parseShell(value: unknown): ShellSettings {
 }
 
 /** Every icon the Jujutsu set draws: one per record glyph, and four pages that are not records. */
-export type ShellIconId = GlyphId | 'vault' | 'library' | 'situation' | 'settings';
+export type ShellIconId = GlyphId | 'vault' | 'library' | 'images' | 'situation' | 'settings';
 
 export interface ModuleMark {
   readonly icon: ShellIconId;
@@ -83,7 +83,7 @@ export interface ModuleMark {
  * the font file itself, which nothing here can open: adding a character means re-cutting it
  * (CLAUDE.md §9) from this same string.
  */
-export const KANJI_SUBSET = '事人任伝具務名呪定庫式性懸成承族書案欠氏物特生簿術記設賞録陥';
+export const KANJI_SUBSET = '事人任伝像具務名呪定庫式性懸成承族書案欠氏物特生画簿術記設賞録陥';
 
 /** `U+4E8B, U+4EBA, …` — the CSS `unicode-range` for a set of characters. */
 export function kanjiUnicodeRange(characters: string): string {
@@ -97,6 +97,7 @@ export function kanjiUnicodeRange(characters: string): string {
 export const MODULE_MARKS = {
   vault: { icon: 'vault', kanji: '名簿', reading: 'meibo — the register of names' },
   library: { icon: 'library', kanji: '書庫', reading: 'shoko — the archive' },
+  images: { icon: 'images', kanji: '画像', reading: 'gazō — pictures' },
   lore: { icon: 'lore', kanji: '伝承', reading: 'denshō — lore, what is handed down' },
   clans: { icon: 'clan', kanji: '氏族', reading: 'shizoku — clans' },
   traits: { icon: 'trait', kanji: '特性', reading: 'tokusei — traits' },

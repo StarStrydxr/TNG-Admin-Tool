@@ -67,6 +67,8 @@ fn collection_folder(kind: &str) -> Result<&'static str, String> {
         "bounties" => Ok("bounties"),
         "traits" => Ok("traits"),
         "defects" => Ok("defects"),
+        // The image library's captions; the pictures themselves live in the images folder.
+        "library" => Ok("library"),
         other => Err(format!("Unknown vault collection: {other}")),
     }
 }

@@ -437,9 +437,10 @@ export function GeneratorPanel({ specs, renderExtra }: GeneratorPanelProps) {
             ) : null}
           </div>
 
-          {/* A mission's card and brief, straight from the draft — no need to save it first. Same
-              panel as the Library's, fed the same converter the save path uses. */}
-          {gen.previewEntity?.kind === 'mission' ? (
+          {/* A mission's card and brief, or a cursed tool's card and sheet, straight from the
+              draft — no need to save it first. Same panel as the Library's, fed the same
+              converter the save path uses. */}
+          {gen.previewEntity?.kind === 'mission' || gen.previewEntity?.kind === 'cursed-tool' ? (
             <div className="mt-6">
               <CardSection
                 subject={{ ...gen.previewEntity, image: gen.image, folder: gen.folder }}

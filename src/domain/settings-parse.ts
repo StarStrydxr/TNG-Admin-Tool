@@ -5,6 +5,8 @@
  * the app unreadable or refuse to start. Anything unrecognised falls back to the default.
  */
 
+import { parseCardTemplates } from './card-template';
+import { parseSheetSettings } from './sheet-style';
 import { parseBriefingSettings } from './briefing';
 import { parseDecor } from './card-decor';
 import { parseMotion } from './card-motion';
@@ -120,6 +122,7 @@ function parseCardStyle(value: unknown, fallback: CardStyle): CardStyle {
     decor: parseDecor(raw['decor']),
     motion: parseMotion(raw['motion']),
     briefing: parseBriefingSettings(raw['briefing']),
+    sheet: parseSheetSettings(raw['sheet']),
   };
 }
 
@@ -297,6 +300,8 @@ export function parseSettings(value: unknown): Settings {
     defaultDifficulty: str(raw['defaultDifficulty']) || defaults.defaultDifficulty,
     defaultHosts: str(raw['defaultHosts']),
     cardStyles: parseCardStyles(raw['cardStyles']),
+    cardTemplates: parseCardTemplates(raw['cardTemplates']),
+    cardTemplatesAuto: asBool(raw['cardTemplatesAuto'], defaults.cardTemplatesAuto),
     // Absent in a config written before this: parses as none recorded, and the seed then
     // checks the disk before writing, so the four already there are not overwritten.
     seededTraits: Array.isArray(raw['seededTraits'])

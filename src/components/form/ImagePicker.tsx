@@ -2,6 +2,9 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { IMAGE_ACCEPT_ATTR, formatBytes, isAcceptedImageType } from '../../domain/image';
 import { deleteImage, readImage, storeImage } from '../../services/images';
+import { copyIntoRecord } from '../../services/library';
+import type { LibraryImage } from '../../domain/library';
+import { LibraryPickerDialog } from '../images/LibraryPickerDialog';
 import { useAnnouncer } from '../../hooks/useAnnouncer';
 
 interface ImagePickerProps {
@@ -36,6 +39,7 @@ export function ImagePicker({ label, value, onChange, size = 'sm' }: ImagePicker
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,6 +71,27 @@ export function ImagePicker({ label, value, onChange, size = 'sm' }: ImagePicker
         const name = await storeImage(file);
         onChange(name);
         announce(`${label} set, ${formatBytes(file.size)} before resizing.`);
+        if (previous && previous !== name) await deleteImage(previous);
+      } catch (cause) {
+        setError(errorText(cause));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [value, onChange, announce, label],
+  );
+
+  // A library picture: the record gets its own copy, and the old picture goes as with any replace.
+  const fromLibrary = useCallback(
+    async (image: LibraryImage) => {
+      setPicking(false);
+      setBusy(true);
+      setError(null);
+      const previous = value;
+      try {
+        const name = await copyIntoRecord(image);
+        onChange(name);
+        announce(`${label} set from the library: ${image.title}.`);
         if (previous && previous !== name) await deleteImage(previous);
       } catch (cause) {
         setError(errorText(cause));
@@ -146,6 +171,14 @@ export function ImagePicker({ label, value, onChange, size = 'sm' }: ImagePicker
           >
             {value ? 'Replace…' : 'Choose a file…'}
           </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setPicking(true)}
+            className="rounded-md border border-void-700 px-3 py-1.5 text-xs text-ash-300 transition-colors enabled:hover:border-cursed-600 enabled:hover:text-ash-100 disabled:opacity-40"
+          >
+            From library…
+          </button>
 
           {value ? (
             <button
@@ -167,6 +200,7 @@ export function ImagePicker({ label, value, onChange, size = 'sm' }: ImagePicker
       </div>
 
       {error ? <p className="mt-1 text-xs text-blood-500">{error}</p> : null}
+      {picking ? <LibraryPickerDialog onPick={(image) => void fromLibrary(image)} onClose={() => setPicking(false)} /> : null}
     </div>
   );
 }

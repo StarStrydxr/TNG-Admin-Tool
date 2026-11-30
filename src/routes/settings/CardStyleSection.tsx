@@ -156,6 +156,7 @@ export function CardStyleSection() {
 
       <div className="mt-6 border-t border-void-800 pt-4">
         <CardDressFields
+          kind={kind}
           decor={style.decor}
           motion={style.motion}
           onDecor={(patch) => setCardStyle(kind, { decor: { ...style.decor, ...patch } })}

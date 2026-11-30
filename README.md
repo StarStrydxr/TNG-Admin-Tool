@@ -52,12 +52,13 @@ never touches it.
 
 ## What's in it
 
-Fourteen modules, down the sidebar:
+Fifteen modules, down the sidebar:
 
 | | |
 | --- | --- |
 | **Character Vault** | Player characters and recurring NPCs, as the server's own OC template — section for section, so the app and Discord agree about what a character is. Search, filters, portraits, a mission log, and **importing a submitted sheet** pasted straight from Discord. |
 | **Library** | Everything saved by the generators, in folders that are real directories on disk. Search, refile, re-rank, bulk actions. |
+| **Image Library** | A shared stock of pictures for missions and scenarios — titled, tagged, credited and licensed, searchable by tag. Pick one into any record from its picture field, and swap collections with other staff as a single `.tngpack` file. |
 | **Lore** | Places, clans, organisations, incidents — the parts of the world no generator can roll. |
 | **Clans** | A full clan editor: hierarchy seats by tier, bonuses, mutations, the clan vault, prevalent members, a computed member roster, and rolling an NPC straight into an empty seat. |
 | **Traits** / **Defects** | Write a perk or a drawback once — its description, its named lines (◆ bonus, ◆ drawback, ◇ neither), rarity and cost — and put it on any sheet. |
@@ -76,9 +77,10 @@ And what they all share:
   others untouched.
 - **Output** — printable sheets and PDFs through the system print dialog (with a cover page for
   a booklet), markdown export through editable templates, Obsidian vault export and import that
-  round-trips edits made outside the app, and **graphics**: character, clan and mission cards
-  and backdrops, plus a tall mission Brief, exported as PNG, JPEG or editable SVG — or animated,
-  as a GIF that plays in a Discord channel by itself, or an MP4.
+  round-trips edits made outside the app, and **graphics**: character, clan, mission and cursed
+  tool cards and backdrops, a tall mission Brief, and the whole character or cursed tool sheet in
+  eight styles, exported as PNG, JPEG or editable SVG — or animated, as a GIF that plays in a
+  Discord channel by itself, or an MP4.
 - **Two export formats.** Readable markdown for Obsidian and for paper, and the server's own
   Discord posting format — corner brackets, code fences and all — so a file pastes into a
   channel unchanged. Mission, technique, character and bounty have one; everything else falls
@@ -278,11 +280,11 @@ your own table additions, images, exports, backups and logs.
 
 ## Where the project is up to
 
-**v0.4.1 — Novax.** A shared client for TNG staff. New in 0.4.1: card frames, patterns and
-animated entrances exported as GIF or MP4; mission cards and Briefs straight from the generator;
-briefing films for UN-PACT, Deltaforce, rebel groups and the Academy and clans; the white diamond
-for trait and defect lines that are neither bonus nor drawback; and a fix to still PNG and JPEG
-card exports.
+**v0.4.2 — Novax.** A shared client for TNG staff. New in 0.4.2: an image library with
+shareable picture packs; the whole character or cursed tool sheet as one graphic in eight styles;
+cursed tool cards; twelve more card entrances (two made for each card kind) and four more effects;
+and card templates for the server's factions and clans, editable in Settings. 0.4.1 brought card
+frames, patterns and animated entrances, mission cards and Briefs, and the briefing films.
 
 - **Phases 0–2** — the shell, the domain model, vault CRUD, the character sheet, and the
   generator engine: seeded, deterministic, per-field locking, re-rolls from derived sub-seeds.
@@ -298,7 +300,7 @@ card exports.
   Efficiency and Output, and Black Flash shown beside the real stats for the turns it lasts.
   Both restate stats you entered by rules the server stated. Neither changes a stored value, and
   there is no damage figure anywhere.
-- **Graphics** — character, clan and mission cards and backdrops and a tall mission Brief,
+- **Graphics** — character, clan, mission and cursed tool cards and backdrops and a tall mission Brief,
   built as SVG so PNG and JPEG come from a canvas already in the repo, PDF from the print dialog
   and the SVG itself opens in Inkscape. Each kind has its own fonts, colours, frame (panel,
   double rule, talisman corners), pattern (screentone, focus lines, hatching) and picture
@@ -309,9 +311,25 @@ card exports.
   Conjurer or Vessel), a photocopied dossier on a camcorder for rebel groups, and a sealed order
   for the Academy and clans. Each faction's colour can be changed. Wide or tall, exported as a GIF
   or MP4. All original artwork apart from the factions' own marks; nothing taken from the games.
-- **Animated cards** — five entrances (reveal, ink, stamp, surge, or none), embers or a shimmer
-  afterwards, a hold and an optional loop, previewed under the card and exported as a GIF from
-  an encoder written for the app, or as MP4/WebM. No new dependency.
+- **Card templates** — styles for the server's factions and clans: Jujutsu Sorcerers, Curse
+  Users, Curses, UN-PACT, Deltaforce, Rebel groups, Neutral and the Masami Clan ship with the
+  app. A card is drawn in the template its record's clan or faction names, or in one picked by
+  hand; every template is editable in Settings (palette, faces, frame, motion, sheet style, who
+  it is for), and any clan in the vault can have its own.
+- **Full sheets** — a character's or a cursed tool's whole sheet as one tall graphic, in eight
+  styles: Registry, Dossier, Scroll, Manga, Terminal, Codex, Ofuda and Minimal. Sections can be
+  switched off one by one; empty ones and GM notes never appear. Still or animated, like a card.
+- **Animated cards** — seventeen entrances, two made for each kind (Domain Expansion and Awakening
+  for characters, Banner unfurl and Seal press for clans, Dossier and Intercept for missions,
+  Forge and Blade cut for cursed tools) and the rest for any card; embers, shimmer, falling ash,
+  a cursed aura, scanlines or crackle afterwards; a hold and an optional loop. Previewed under the
+  card and exported as a GIF from an encoder written for the app, or as MP4/WebM. No new
+  dependency.
+- **An image library** — mission and scenario pictures kept in one place, with a title, tags,
+  credit and licence each. Choosing one for a record copies it, so the library can change without
+  breaking anything. Staff share collections as `.tngpack` files, a format written for the app:
+  duplicates are skipped on import, and pictures whose licence doesn't allow sharing stay out of
+  a pack unless you include them on purpose.
 - **Comfort** — word-triple seeds (`ash-gantry-nine`), undo/redo, keyboard rolling, duplicate
   warnings, backups with restore, themes including three faction palettes, per-kind insignia,
   a background image, and two vendored accessible typefaces.
@@ -321,13 +339,13 @@ card exports.
   interface exactly as it shipped in v0.3.3, one click away in Settings. Same pages, same
   records, same themes either way.
 - **Original artwork throughout** — the server's name 次世代 as a seal, brushed-ink rules,
-  seventeen icons drawn from the setting's vocabulary rather than its artwork. No series logo
+  eighteen icons drawn from the setting's vocabulary rather than its artwork. No series logo
   or character art, and everything is drawn in the theme's own colours.
 - **A start-up welcome** in three styles (the veil lifts, the seal breaks, a quiet title card)
   or none: under three seconds, skippable with any key, still under reduced motion.
 - **Canon** — 1,869 entries across 143 tables, guarded by a test that rolls every generator at
   every grade and fails on a blank field, a missing table or too little variety.
-- **711 unit tests** across 39 files, plus typecheck and tests on every push.
+- **775 unit tests** across 44 files, plus typecheck and tests on every push.
 
 **Next — Phase 3**
 

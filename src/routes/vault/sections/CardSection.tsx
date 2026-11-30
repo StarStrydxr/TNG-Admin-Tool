@@ -2,6 +2,7 @@ import { BriefingSection } from '../../../components/cards/BriefingSection';
 import { CardDressFields } from '../../../components/cards/CardDressFields';
 import { CardExports } from '../../../components/cards/CardExports';
 import { CardPreview } from '../../../components/cards/CardPreview';
+import { CardTemplateField } from '../../../components/cards/CardTemplateField';
 import { CARD_FIELD } from '../../../components/cards/fieldStyles';
 import { ErrorBoundary } from '../../../components/ErrorBoundary';
 import { SectionCard } from '../../../components/SectionCard';
@@ -15,6 +16,7 @@ import {
   type CardPresetId,
 } from '../../../domain/card';
 import type { CardKind } from '../../../domain/card-style';
+import { SheetFields } from '../../../components/cards/SheetFields';
 import type { CardSubject } from '../../../domain/card-render';
 
 interface SectionProps {
@@ -24,8 +26,8 @@ interface SectionProps {
 
 const DESCRIPTIONS: Record<CardKind, { readonly title: string; readonly text: string }> = {
   character: {
-    title: 'Card',
-    text: 'A graphic of this character for posting — still, or animated.',
+    title: 'Card and sheet',
+    text: 'A card, a banner or the whole character sheet for posting — still, or animated.',
   },
   clan: {
     title: 'Card',
@@ -34,6 +36,10 @@ const DESCRIPTIONS: Record<CardKind, { readonly title: string; readonly text: st
   mission: {
     title: 'Card and brief',
     text: 'A card, a banner or the full brief for this posting — still, or animated.',
+  },
+  'cursed-tool': {
+    title: 'Card and sheet',
+    text: 'A card, a banner or the whole sheet for this tool — still, or animated.',
   },
 };
 
@@ -76,7 +82,9 @@ function CardPanel({ subject }: SectionProps) {
               >
                 {card.presets.map((preset) => (
                   <option key={preset.id} value={preset.id}>
-                    {preset.label} — {preset.width}×{preset.height}
+                    {preset.id === 'sheet'
+                      ? `${preset.label} — ${preset.width} wide, grows to fit`
+                      : `${preset.label} — ${preset.width}×${preset.height}`}
                   </option>
                 ))}
               </select>
@@ -126,33 +134,38 @@ function CardPanel({ subject }: SectionProps) {
             </label>
           </div>
 
-          <fieldset>
-            <legend className="mb-1.5 text-xs text-ash-400">Show</legend>
-            <div className="flex flex-wrap gap-x-4 gap-y-1.5">
-              {card.allowedBlocks.map((block) => (
-                <label key={block} className="flex items-center gap-1.5 text-xs text-ash-300">
-                  <input
-                    type="checkbox"
-                    checked={options.blocks.includes(block)}
-                    onChange={() => card.toggleBlock(block)}
-                  />
-                  {CARD_BLOCK_LABELS[card.kind][block]}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          {options.presetId === 'sheet' ? (
+            <SheetFields card={card} />
+          ) : (
+            <fieldset>
+              <legend className="mb-1.5 text-xs text-ash-400">Show</legend>
+              <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                {card.allowedBlocks.map((block) => (
+                  <label key={block} className="flex items-center gap-1.5 text-xs text-ash-300">
+                    <input
+                      type="checkbox"
+                      checked={options.blocks.includes(block)}
+                      onChange={() => card.toggleBlock(block)}
+                    />
+                    {CARD_BLOCK_LABELS[card.kind][block]}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
 
           <div className="border-t border-void-800 pt-4">
+            <div className="mb-4">
+              <CardTemplateField card={card} />
+            </div>
             <CardDressFields
+              kind={card.kind}
               decor={card.decor}
               motion={card.motion}
               onDecor={card.setDecor}
               onMotion={card.setMotion}
             />
-            <p className="mt-2 text-[11px] text-ash-500">
-              Look and motion are remembered for every {card.kind} card, and can also be set in
-              Settings → Card fonts, colours and motion.
-            </p>
+
           </div>
 
           <div className="border-t border-void-800 pt-4">

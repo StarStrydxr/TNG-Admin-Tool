@@ -31,7 +31,6 @@ import {
   EMPTY_PIECE,
   as,
   gradeChip,
-  headingRule,
   pairGrid,
   fits,
   panelClip,
@@ -41,6 +40,7 @@ import {
 import { DEFAULT_DECOR, decorGround, decorTrim, frameRadius, type CardDecor } from './card-decor';
 import { assembleDocument, documentSvg, type CardDocument } from './card-document';
 import type { ResolvedCardFonts } from './card-style';
+import { listBlock } from './card-text-blocks';
 import { entityDisplayName, type Mission } from './entities';
 import { gradeAbbrev, gradeLabel } from './grades';
 import type { ThemeTokens } from './theme';
@@ -55,42 +55,6 @@ export interface MissionCardInput {
   readonly portrait: string;
   readonly fonts: ResolvedCardFonts;
   readonly fontFaceCss: string;
-}
-
-/** A bulleted list under a heading, returning how far it pushed the cursor. */
-function listBlock(
-  x: number,
-  y: number,
-  width: number,
-  label: string,
-  items: readonly string[],
-  tokens: ThemeTokens,
-  measure: Measurer,
-  limit: number,
-): Piece {
-  const shown = items.filter((item) => item.trim()).slice(0, limit);
-  if (shown.length === 0) return EMPTY_PIECE;
-
-  const heading = headingRule(x, y, width, label, tokens, measure);
-  const size = 23;
-  const lineHeight = 31;
-
-  let cursor = y + heading.height + 22;
-  let svg = heading.svg;
-
-  for (const item of shown) {
-    const lines = wrapText(item, width - 26, size, false, measure, 2);
-    svg +=
-      svgText('·', { x, y: cursor, size, tone: tone(tokens, 'cursed-400'), bold: true }) +
-      svgParagraph(
-        lines,
-        { x: x + 26, y: cursor, size, tone: tone(tokens, 'ash-300') },
-        lineHeight,
-      );
-    cursor += lines.length * lineHeight + 8;
-  }
-
-  return { svg, defs: '', height: cursor - y + 6 };
 }
 
 export function missionCard(input: MissionCardInput): CardDocument {

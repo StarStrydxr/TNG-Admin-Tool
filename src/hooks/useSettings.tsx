@@ -1,3 +1,4 @@
+import type { CardTemplate } from '../domain/card-template';
 import type { CardKind, CardStyle } from '../domain/card-style';
 import {
   createContext,
@@ -47,6 +48,11 @@ interface SettingsContextValue {
   readonly setHostRewards: (hostRewards: HostRewards) => void;
   /** Change one graphic kind's fonts and colours, leaving the other two alone. */
   readonly setCardStyle: (kind: CardKind, patch: Partial<CardStyle>) => void;
+  /** Add or replace a card template by id. */
+  readonly saveCardTemplate: (template: CardTemplate) => void;
+  /** Remove one of the user's own templates. A built-in is switched off instead. */
+  readonly deleteCardTemplate: (id: string) => void;
+  readonly setCardTemplatesAuto: (automatic: boolean) => void;
   /** Put the shipped difficulty bands back, leaving everything else alone. */
   readonly resetDifficulties: () => void;
   /** Record that these seeded trait ids have been offered, so they are never offered twice. */
@@ -192,6 +198,29 @@ export function SettingsProvider({ children }: { readonly children: ReactNode })
     }));
   }, []);
 
+  const saveCardTemplate = useCallback((template: CardTemplate) => {
+    setSettings((current) => {
+      const exists = current.cardTemplates.some((item) => item.id === template.id);
+      return {
+        ...current,
+        cardTemplates: exists
+          ? current.cardTemplates.map((item) => (item.id === template.id ? template : item))
+          : [...current.cardTemplates, template],
+      };
+    });
+  }, []);
+
+  const deleteCardTemplate = useCallback((id: string) => {
+    setSettings((current) => ({
+      ...current,
+      cardTemplates: current.cardTemplates.filter((item) => item.id !== id || item.builtIn),
+    }));
+  }, []);
+
+  const setCardTemplatesAuto = useCallback((cardTemplatesAuto: boolean) => {
+    setSettings((current) => ({ ...current, cardTemplatesAuto }));
+  }, []);
+
   const setWelcome = useCallback((patch: Partial<WelcomeSettings>) => {
     setSettings((current) => ({ ...current, welcome: { ...current.welcome, ...patch } }));
   }, []);
@@ -232,6 +261,9 @@ export function SettingsProvider({ children }: { readonly children: ReactNode })
       setDefaultHosts,
       setHostRewards,
       setCardStyle,
+      saveCardTemplate,
+      deleteCardTemplate,
+      setCardTemplatesAuto,
       resetDifficulties,
       rememberSeededTraits,
       setWelcome,
@@ -253,6 +285,9 @@ export function SettingsProvider({ children }: { readonly children: ReactNode })
       setDefaultHosts,
       setHostRewards,
       setCardStyle,
+      saveCardTemplate,
+      deleteCardTemplate,
+      setCardTemplatesAuto,
       resetDifficulties,
       rememberSeededTraits,
       setWelcome,

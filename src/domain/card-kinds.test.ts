@@ -78,6 +78,20 @@ const mission = entityOfKind('mission', {
   rewards: ['150 CR'],
 });
 
+const tool = entityOfKind('cursed-tool', {
+  kind: 'cursed-tool',
+  id: 't1',
+  name: 'Akashi',
+  grade: 'special-grade',
+  form: 'Uchigatana',
+  appearance: 'A long blade with a red-lacquered scabbard.',
+  properties: ['Cuts cursed energy as if it were flesh.', 'Lighter the angrier the wielder is.'],
+  drawback: 'Each draw costs the wielder one memory.',
+  ceRequirement: 'Grade 1 CE Control',
+  provenance: 'Recovered from the Awazugahara dig in 2019.',
+  notes: 'GM ONLY: it killed its first owner',
+});
+
 function svg(subject: CardSubject, presetId: CardPresetId): string {
   const kind = cardKindOf(subject);
   const options: CardOptions = {
@@ -247,7 +261,7 @@ describe('the mission graphics', () => {
 });
 
 describe('every kind, every shape', () => {
-  const subjects: readonly CardSubject[] = [clan, mission];
+  const subjects: readonly CardSubject[] = [clan, mission, tool];
 
   it('is well-formed, with balanced groups', () => {
     for (const subject of subjects) {
@@ -291,6 +305,28 @@ describe('every kind, every shape', () => {
 
   it('is deterministic', () => {
     for (const subject of subjects) expect(svg(subject, 'card')).toBe(svg(subject, 'card'));
+  });
+});
+
+describe('the cursed tool graphics', () => {
+  it('offers a card, a backdrop and a sheet, and no briefing', () => {
+    expect(presetsForKind('cursed-tool').map((p) => p.id)).toEqual(['card', 'backdrop', 'sheet']);
+  });
+
+  it('shows the tool, its properties and its drawback', () => {
+    const out = svg(tool, 'card');
+    for (const text of ['Akashi', 'Uchigatana', 'Cuts cursed energy', 'one memory', 'Awazugahara']) {
+      expect(out).toContain(text);
+    }
+  });
+
+  // A record's notes are the GM's own, and a picture has no spoiler tags (§9).
+  it('never shows the notes, on any shape', () => {
+    for (const preset of presetsForKind('cursed-tool')) expect(svg(tool, preset.id)).not.toContain('GM ONLY');
+  });
+
+  it('has a style of its own in settings, defaulted for an old config', () => {
+    expect(parseSettings({ cardStyles: { character: {} } }).cardStyles['cursed-tool']).toEqual(defaultCardStyle());
   });
 });
 

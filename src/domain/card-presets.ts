@@ -19,7 +19,7 @@ export interface CardPreset {
   readonly height: number;
 }
 
-export const CARD_PRESET_IDS = ['card', 'backdrop', 'briefing'] as const;
+export const CARD_PRESET_IDS = ['card', 'backdrop', 'briefing', 'sheet'] as const;
 export type CardPresetId = (typeof CARD_PRESET_IDS)[number];
 
 export const CARD_PRESETS: readonly CardPreset[] = [
@@ -44,16 +44,30 @@ export const CARD_PRESETS: readonly CardPreset[] = [
     width: 1000,
     height: 1600,
   },
+  {
+    id: 'sheet',
+    label: 'Sheet',
+    note: 'The whole sheet as one tall graphic, in the sheet style you pick. Grows to fit what is on it.',
+    // Nominal. A sheet is as tall as its content (`sheet-layout.ts`); the document says how tall.
+    width: 1000,
+    height: 1400,
+  },
 ];
 
 /**
  * Which shapes a kind offers.
  *
  * A briefing is a mission's full posting laid out to be read, and means nothing for a
- * character or a clan — offering it everywhere would be three-quarters dead options.
+ * character or a clan — offering it everywhere would be three-quarters dead options. The sheet is
+ * the same in reverse: a character and a cursed tool have one, a clan and a mission do not.
  */
 export function presetsForKind(kind: CardKind): readonly CardPreset[] {
-  return CARD_PRESETS.filter((preset) => preset.id !== 'briefing' || kind === 'mission');
+  return CARD_PRESETS.filter((preset) => {
+    if (preset.id === 'briefing') return kind === 'mission';
+    // The full sheet (29 Nov 2026) is for the two kinds that have a sheet to show.
+    if (preset.id === 'sheet') return kind === 'character' || kind === 'cursed-tool';
+    return true;
+  });
 }
 
 export function presetById(id: CardPresetId): CardPreset {
@@ -86,6 +100,7 @@ export const CARD_BLOCKS: Record<CardKind, readonly CardBlock[]> = {
   character: ['portrait', 'profile', 'stats', 'technique', 'footer'],
   clan: ['portrait', 'profile', 'stats', 'technique', 'footer'],
   mission: ['portrait', 'profile', 'stats', 'technique', 'extra', 'footer'],
+  'cursed-tool': ['portrait', 'profile', 'stats', 'technique', 'extra', 'footer'],
 };
 
 export const CARD_BLOCK_LABELS: Record<CardKind, Partial<Record<CardBlock, string>>> = {
@@ -110,6 +125,14 @@ export const CARD_BLOCK_LABELS: Record<CardKind, Partial<Record<CardBlock, strin
     technique: 'Rewards',
     extra: 'Complications',
     footer: 'Hosts and payout',
+  },
+  'cursed-tool': {
+    portrait: 'Picture',
+    profile: 'Grade, form and requirement',
+    stats: 'Properties',
+    technique: 'Drawback',
+    extra: 'Appearance',
+    footer: 'Provenance',
   },
 };
 
@@ -148,6 +171,16 @@ export interface CardOptions {
   readonly subtitle: string;
   readonly focus: CardFocus;
   readonly scale: CardScale;
+  /**
+   * Sections of the full sheet switched off, by id (`sheet-content.ts`). The sheet's own list
+   * rather than `blocks`, because a sheet has fifteen sections where a card has five slots.
+   */
+  readonly hidden: readonly string[];
+  /**
+   * Which card template draws this card (`card-template.ts`): `auto` to match the record's clan
+   * or faction, `none` for the kind's own style, or a template's id.
+   */
+  readonly template: string;
 }
 
 export function defaultCardOptions(kind: CardKind = 'character'): CardOptions {
@@ -158,6 +191,8 @@ export function defaultCardOptions(kind: CardKind = 'character'): CardOptions {
     subtitle: '',
     focus: 'top',
     scale: 2,
+    hidden: [],
+    template: 'auto',
   };
 }
 
