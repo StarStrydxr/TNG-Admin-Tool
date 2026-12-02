@@ -14,25 +14,34 @@ import {
 } from './shell';
 
 describe('the interface setting', () => {
-  it('has a label and a note for both', () => {
+  it('reads each of the seven interfaces back as it was saved', () => {
     for (const style of INTERFACE_STYLES) {
-      expect(INTERFACE_STYLE_LABELS[style]).toBeTruthy();
-      expect(INTERFACE_STYLE_NOTES[style]).toBeTruthy();
+      expect(parseShell({ style, railCollapsed: true })).toEqual({ style, railCollapsed: true });
+    }
+    expect(INTERFACE_STYLES).toHaveLength(7);
+  });
+
+  it('has a label and a note for every interface', () => {
+    for (const style of INTERFACE_STYLES) {
+      expect(INTERFACE_STYLE_LABELS[style].length, style).toBeGreaterThan(0);
+      expect(INTERFACE_STYLE_NOTES[style].length, style).toBeGreaterThan(20);
     }
   });
 
-  // Classic was asked to be *retained*, so it has to be reachable and it has to stick.
-  it('keeps classic once it is chosen', () => {
-    expect(parseShell({ style: 'classic' }).style).toBe('classic');
-    expect(parseSettings({ shell: { style: 'classic', railCollapsed: true } }).shell).toEqual({
-      style: 'classic',
+  // Classic was removed on 2 Dec 2026. A config.json saved while it was chosen must still load,
+  // keep its folded sidebar, and draw Jujutsu.
+  it('reads a config that chose Classic as Jujutsu, keeping the rest of it', () => {
+    expect(parseShell({ style: 'classic', railCollapsed: true })).toEqual({
+      style: 'jujutsu',
       railCollapsed: true,
     });
+    expect(parseSettings({ shell: { style: 'classic' } }).shell).toEqual(DEFAULT_SHELL);
   });
 
   it('falls back to the default for anything it does not recognise', () => {
     expect(parseShell(undefined)).toEqual(DEFAULT_SHELL);
-    expect(parseShell({ style: 'neon', railCollapsed: 'yes' })).toEqual(DEFAULT_SHELL);
+    expect(parseShell({ style: 42, railCollapsed: 'yes' })).toEqual(DEFAULT_SHELL);
+    expect(DEFAULT_SHELL.style).toBe('jujutsu');
   });
 
   // Additive: a config.json from before this existed must still load.

@@ -180,6 +180,28 @@ fn config_save(app: AppHandle, data: serde_json::Value) -> Result<(), String> {
     config::save(&app, &data)
 }
 
+/// The running window's icon, as raw RGBA painted by the webview (`services/app-icon.ts`).
+///
+/// Raw pixels rather than a PNG so no image decoder — and no Tauri `image-png` feature — is
+/// needed. Bounded, so a bad call cannot ask for an enormous allocation.
+#[tauri::command]
+fn window_set_icon(
+    window: tauri::WebviewWindow,
+    rgba: Vec<u8>,
+    width: u32,
+    height: u32,
+) -> Result<(), String> {
+    if width == 0 || height == 0 || width > 512 || height > 512 {
+        return Err(format!("An icon must be 1 to 512 pixels a side, not {width}x{height}."));
+    }
+    if rgba.len() != (width as usize) * (height as usize) * 4 {
+        return Err("The icon's pixels do not match its size.".to_string());
+    }
+    window
+        .set_icon(tauri::image::Image::new_owned(rgba, width, height))
+        .map_err(|error| error.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -211,7 +233,8 @@ pub fn run() {
             backup_create,
             backup_list,
             backup_reveal,
-            backup_restore
+            backup_restore,
+            window_set_icon
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

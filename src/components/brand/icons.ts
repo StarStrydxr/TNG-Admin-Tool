@@ -1,8 +1,7 @@
 /**
  * The Jujutsu icon set, as data.
  *
- * Seventeen marks on a 24-unit grid, cut solid the way a crest or a seal is, where the Classic
- * insignia are line art. Every one is original and drawn from the setting's vocabulary rather
+ * Eighteen marks on a 24-unit grid, cut solid the way a crest or a seal is. Every one is original and drawn from the setting's vocabulary rather
  * than its artwork — a torii, a talisman jar, a paper doll, a magatama — so nothing here is a
  * logo, a character or a traced panel, and nothing may become one (CLAUDE.md §9).
  *
@@ -119,6 +118,16 @@ export const JUJUTSU_ICONS: Record<ShellIconId, readonly IconPart[]> = {
     { d: 'M3 4.5h18a1.2 1.2 0 0 1 1.2 1.2v12.6a1.2 1.2 0 0 1-1.2 1.2H3a1.2 1.2 0 0 1-1.2-1.2V5.7A1.2 1.2 0 0 1 3 4.5ZM3.8 6.5v11h16.4v-11Z' },
     { d: 'M5 16.4l4.4-6 3.2 4.1 2-2.5 4.4 4.4Z' },
     { d: 'M15.8 7.6a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2Z' },
+  ],
+
+  // A web: one record at the centre, four tied to it, two of those tied to each other.
+  relations: [
+    { d: 'M12 12 5 5.5M12 12l7-6.5M12 12l-7 6.5M12 12l7 6.5M5 5.5h14', stroke: 1.5 },
+    { d: 'M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z' },
+    { d: 'M5 3.3a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4Z' },
+    { d: 'M19 3.3a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4Z' },
+    { d: 'M5 16.3a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4Z' },
+    { d: 'M19 16.3a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4Z' },
   ],
 
   // Three things, tied together.

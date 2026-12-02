@@ -10,19 +10,19 @@
 
 {{#location}}**Location:** {{location}}{{/location}}
 
-## Briefing
+{{#briefing}}## Briefing
 
 {{briefing}}
-
+{{/briefing}}
 {{#anyObjectives}}## Objectives
 
 {{/anyObjectives}}{{#objectives}}- {{.}}
 {{/objectives}}
 
-## What is actually going on
+{{#trueSituation}}## What is actually going on
 
 {{trueSituation}}
-
+{{/trueSituation}}
 {{#anyComplications}}## Complications
 
 {{/anyComplications}}{{#complications}}- {{.}}

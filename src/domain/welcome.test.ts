@@ -46,6 +46,13 @@ describe('the name', () => {
 });
 
 describe('the setting', () => {
+  // Three of its own and one per faction (2 Dec 2026), and the off switch.
+  it('offers ten choices, the last of them off', () => {
+    expect(WELCOME_STYLES).toHaveLength(10);
+    expect(WELCOME_STYLES.at(-1)).toBe('off');
+    for (const style of WELCOME_STYLES) expect(parseWelcome({ style }).style).toBe(style);
+  });
+
   it('has a label and a note for every style', () => {
     for (const style of WELCOME_STYLES) {
       expect(WELCOME_STYLE_LABELS[style]).toBeTruthy();

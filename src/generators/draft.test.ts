@@ -225,6 +225,17 @@ describe('count overrides', () => {
     );
   });
 
+  // A count of zero used to draw one anyway; a "0–1" range could never come out empty.
+  it('draws nothing for a count of zero, and both ways across a 0–1 range', () => {
+    expect(rollDraft(SPEC, TABLES, 'zero', { counts: { many: 0 } }).fields.find((f) => f.key === 'many')?.values).toEqual([]);
+    const lengths = new Set(
+      Array.from({ length: 40 }, (_, i) =>
+        rollDraft(SPEC, TABLES, `maybe-${i}`, { counts: { many: [0, 1] } }).fields.find((f) => f.key === 'many')?.values.length,
+      ),
+    );
+    expect([...lengths].sort()).toEqual([0, 1]);
+  });
+
   it('survives a re-roll of everything', () => {
     const draft = rollDraft(SPEC, TABLES, 'seed-1', { counts: { many: 4 } });
     expect(rerollUnlocked(draft, SPEC, TABLES).fields.find((f) => f.key === 'many')?.values).toHaveLength(4);

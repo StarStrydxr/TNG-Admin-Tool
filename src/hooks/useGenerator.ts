@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { canSaveToVault, draftToCharacter } from '../generators/to-character';
 import { entityFromDraft, type BountyExtras, type MissionExtras } from '../generators/to-entity';
 import { NO_REWARDS, recommendedGradeLine, rollBountyPurse, rollRewards } from '../generators/rewards';
+import { missionSpecFor, withKnownClients, type VaultClient } from '../generators/mission-rules';
 import type { RolledRewards } from '../generators/rewards';
 import { bandToCount, findPreset } from '../domain/difficulty';
 import { gradeLabel } from '../domain/grades';
@@ -29,7 +30,7 @@ import { findSimilar, type SimilarRecord } from '../domain/similarity';
 import { ENTITY_KINDS, type EntityKind, type SavedEntity } from '../domain/entities';
 import type { GradeId } from '../domain/grades';
 import { loadTables, revealTablesFolder, type LoadedTables } from '../services/tables';
-import { listEntities, saveCharacter, saveEntity } from '../services/storage';
+import { listCharacters, listEntities, saveCharacter, saveEntity } from '../services/storage';
 
 /**
  * A fresh seed, as three readable words.
@@ -94,7 +95,6 @@ export function useGenerator(specs: readonly GeneratorSpec[]) {
   const [hosts, setHosts] = useState('');
   const [slotsFilled, setSlotsFilled] = useState(0);
   const [slotsTotal, setSlotsTotal] = useState(4);
-  const [faction, setFaction] = useState('');
   /**
    * The recommendation is held as a grade rather than the sentence, so the picker has something
    * to select and the "and Below" phrasing stays in one place (`recommendedGradeLine`).
@@ -117,12 +117,48 @@ export function useGenerator(specs: readonly GeneratorSpec[]) {
     [settings.difficulties, difficultyId],
   );
 
-  const spec = useMemo(
-    () => specs.find((candidate) => candidate.kind === kind) ?? first,
-    [specs, kind, first],
-  );
+  // The mission rules under the generator reshape the spec the next roll uses. With every rule
+  // off this is the base spec unchanged (generators/mission-rules.ts).
+  const { missionRules } = settings;
+  const spec = useMemo(() => {
+    const found = specs.find((candidate) => candidate.kind === kind) ?? first;
+    return found.kind === 'mission' ? missionSpecFor(found, missionRules) : found;
+  }, [specs, kind, first, missionRules]);
 
-  const tableSet = tables?.set ?? EMPTY_TABLE_SET;
+  /**
+   * Vault characters, as clients for the Client rule. Read once per visit to the mission
+   * generator; a character saved meanwhile is a client from the next visit. Outside Tauri, or on
+   * an unreadable vault, there are simply none — canon's named clients still roll.
+   */
+  const [vaultClients, setVaultClients] = useState<readonly VaultClient[]>([]);
+  const wantsVaultClients = kind === 'mission' && missionRules.knownClients;
+  useEffect(() => {
+    if (!wantsVaultClients) return;
+    let cancelled = false;
+    Promise.all([listCharacters('pc'), listCharacters('npc')])
+      .then((listings) => {
+        if (cancelled) return;
+        setVaultClients(
+          listings.flatMap((listing) =>
+            listing.characters.map(({ id, name, faction }) => ({ id, name, faction })),
+          ),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setVaultClients([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [wantsVaultClients]);
+
+  const baseTables = tables?.set ?? EMPTY_TABLE_SET;
+  const tableSet = useMemo(
+    () => (wantsVaultClients ? withKnownClients(baseTables, vaultClients) : baseTables),
+    [wantsVaultClients, baseTables, vaultClients],
+  );
+  /** CR rewards land on multiples of this; 0 leaves them as rolled. */
+  const crStep = missionRules.roundCr ? missionRules.crStep : 0;
 
   useEffect(() => {
     let cancelled = false;
@@ -253,7 +289,7 @@ export function useGenerator(specs: readonly GeneratorSpec[]) {
 
       if (isMission) {
         setRewardsNonce(0);
-        setRewards(rollRewards(difficulty, settings.hostRewards, next, 0));
+        setRewards(rollRewards(difficulty, settings.hostRewards, next, 0, crStep));
         setRecommendedGrade(rolled.grade);
         setSlotsFilled(0);
         setSlotsTotal(difficulty.slots);
@@ -271,6 +307,7 @@ export function useGenerator(specs: readonly GeneratorSpec[]) {
       difficulty,
       settings.defaultHosts,
       settings.hostRewards,
+      crStep,
     ],
   );
 
@@ -290,11 +327,11 @@ export function useGenerator(specs: readonly GeneratorSpec[]) {
 
       const next = findPreset(settings.difficulties, id);
       setRewardsNonce(0);
-      setRewards(rollRewards(next, settings.hostRewards, draft.seed, 0));
+      setRewards(rollRewards(next, settings.hostRewards, draft.seed, 0, crStep));
       setSlotsTotal(next.slots);
       setSavedId(null);
     },
-    [draft, settings.difficulties, settings.hostRewards],
+    [draft, settings.difficulties, settings.hostRewards, crStep],
   );
 
   /** Re-roll just the rewards, leaving the posting alone. */
@@ -302,9 +339,9 @@ export function useGenerator(specs: readonly GeneratorSpec[]) {
     if (!draft) return;
     const nonce = rewardsNonce + 1;
     setRewardsNonce(nonce);
-    setRewards(rollRewards(difficulty, settings.hostRewards, draft.seed, nonce));
+    setRewards(rollRewards(difficulty, settings.hostRewards, draft.seed, nonce, crStep));
     setSavedId(null);
-  }, [draft, difficulty, rewardsNonce, settings.hostRewards]);
+  }, [draft, difficulty, rewardsNonce, settings.hostRewards, crStep]);
 
   /** Re-roll against the seed already in the box, for reproducing a result. */
   const rollCurrentSeed = useCallback(() => roll(seed), [roll, seed]);
@@ -432,7 +469,6 @@ export function useGenerator(specs: readonly GeneratorSpec[]) {
       isMission
         ? {
             recommendedGrade: recommendedGradeLine(gradeLabel(recommendedGrade)),
-            faction,
             hosts: hostList(hosts),
             rewards: rewards.base,
             objectiveRewards: rewards.objective,
@@ -442,16 +478,7 @@ export function useGenerator(specs: readonly GeneratorSpec[]) {
             slots: `${slotsFilled}/${slotsTotal}`,
           }
         : {},
-    [
-      isMission,
-      recommendedGrade,
-      faction,
-      hosts,
-      rewards,
-      difficulty.label,
-      slotsFilled,
-      slotsTotal,
-    ],
+    [isMission, recommendedGrade, hosts, rewards, difficulty.label, slotsFilled, slotsTotal],
   );
 
   const saveToVault = useCallback(async () => {
@@ -578,8 +605,6 @@ export function useGenerator(specs: readonly GeneratorSpec[]) {
     setSlotsFilled,
     slotsTotal,
     setSlotsTotal,
-    faction,
-    setFaction,
     recommendedGrade,
     setRecommendedGrade,
     previewEntity,

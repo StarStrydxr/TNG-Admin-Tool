@@ -1,40 +1,73 @@
 /**
- * The two interfaces, and the marks the newer one puts on each page.
+ * The interfaces, and the marks the Jujutsu one puts on each page.
  *
- * **Jujutsu** is the overhauled shell: a board of plaques with a stamped icon and a kanji for
- * every page, title cards, a rank stamp, file-tab sections. **Classic** is the interface as it
- * shipped in v0.3.3 (Dan, 12 Nov 2026 — "retain the classic style as a preset for those who
- * may prefer it"), and choosing it gives back exactly that: the plain sidebar, the hairline
- * header, flat panels, bare grade codes, the line-art insignia and the system serif on
- * headings. Nothing about the data, the pages or the theme differs between them. It is one
- * setting, and it only changes how the same furniture is drawn.
+ * **Seven interfaces** (Dan, 2 Dec 2026 — "add interfaces for each faction too"): Jujutsu, and
+ * one per side in `domain/factions.ts`, each with a layout of its own rather than a recolour —
+ * he chose "fully separate layouts" over re-dressing one shell. Which interface is drawn, which
+ * theme it wears and which welcome opens it are three separate settings, so any mix is allowed.
+ * Nothing about the data or the pages differs between them: every shell is handed the same
+ * `ShellProps`, and the pages cannot tell which one they are in.
+ *
+ * ⚠️ **Classic was removed on 2 Dec 2026**, earlier the same day. A `config.json` that still
+ * says `shell.style: "classic"` is read without complaint and draws Jujutsu: an unknown style
+ * falls back to the default, as every settings field is additive.
  *
  * Pure (CLAUDE.md §3).
  */
 
 import type { GlyphId } from './insignia';
 
-export type InterfaceStyle = 'jujutsu' | 'classic';
+export type InterfaceStyle =
+  | 'jujutsu'
+  | 'sorcerers'
+  | 'curse-users'
+  | 'curses'
+  | 'un-pact'
+  | 'deltaforce'
+  | 'neutral';
 
-export const INTERFACE_STYLES: readonly InterfaceStyle[] = ['jujutsu', 'classic'];
+export const INTERFACE_STYLES: readonly InterfaceStyle[] = [
+  'jujutsu',
+  'sorcerers',
+  'curse-users',
+  'curses',
+  'un-pact',
+  'deltaforce',
+  'neutral',
+];
 
 export const DEFAULT_INTERFACE_STYLE: InterfaceStyle = 'jujutsu';
 
 export const INTERFACE_STYLE_LABELS: Record<InterfaceStyle, string> = {
   jujutsu: 'Jujutsu',
-  classic: 'Classic',
+  sorcerers: 'Sorcerers',
+  'curse-users': 'Curse Users',
+  curses: 'Curses',
+  'un-pact': 'UN-PACT',
+  deltaforce: 'Deltaforce',
+  neutral: 'Neutral',
 };
 
 export const INTERFACE_STYLE_NOTES: Record<InterfaceStyle, string> = {
   jujutsu:
-    'A board of plaques with a stamped icon and a kanji for every page, title cards, a rank stamp, file-tab sections and squarer corners. The sidebar folds down to its icons.',
-  classic:
-    'The interface as it shipped in v0.3.3: a plain list down the side, plain headers and panels, the original line icons.',
+    'A board of plaques down the side, a stamped icon and two kanji for every page, title cards and a rank stamp. The board folds down to its icons.',
+  sorcerers:
+    'The Academy register: every page a wooden tag hung from one of two ropes across the top, and the page below it as a notice.',
+  'curse-users':
+    'A black-market ledger: the index of pages on the right, stitched down the edge, and each page opened like an entry.',
+  curses:
+    'No sidebar. A dock of eyes along the bottom, the one you are on open, and the page held in a ragged frame.',
+  'un-pact':
+    'A command console: the crest bar, two rows of tabs, a clock, and the page in a bracketed display.',
+  deltaforce:
+    'An encrypted terminal: pages as a directory tree, a prompt for the path, a status line, all in monospace.',
+  neutral:
+    'Nothing standing. One plain bar, and every page behind a "Go to" panel you can filter by typing.',
 };
 
 export interface ShellSettings {
   readonly style: InterfaceStyle;
-  /** The Jujutsu sidebar folded down to its icons. Classic has no icons to fold down to. */
+  /** The Jujutsu board folded down to its icons. The other interfaces have no board to fold. */
   readonly railCollapsed: boolean;
 }
 
@@ -44,11 +77,6 @@ export function isInterfaceStyle(value: unknown): value is InterfaceStyle {
   return typeof value === 'string' && (INTERFACE_STYLES as readonly string[]).includes(value);
 }
 
-/**
- * Additive: a `config.json` written before this existed has no `shell` key and gets the
- * default — which is the new interface, because that is what was asked for. Classic is one
- * click away in Settings, and once chosen it is stored and stays chosen.
- */
 export function parseShell(value: unknown): ShellSettings {
   const raw = value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
   return {
@@ -58,7 +86,7 @@ export function parseShell(value: unknown): ShellSettings {
 }
 
 /** Every icon the Jujutsu set draws: one per record glyph, and four pages that are not records. */
-export type ShellIconId = GlyphId | 'vault' | 'library' | 'images' | 'situation' | 'settings';
+export type ShellIconId = GlyphId | 'vault' | 'library' | 'images' | 'relations' | 'situation' | 'settings';
 
 export interface ModuleMark {
   readonly icon: ShellIconId;
@@ -83,7 +111,7 @@ export interface ModuleMark {
  * the font file itself, which nothing here can open: adding a character means re-cutting it
  * (CLAUDE.md §9) from this same string.
  */
-export const KANJI_SUBSET = '事人任伝像具務名呪定庫式性懸成承族書案欠氏物特生画簿術記設賞録陥';
+export const KANJI_SUBSET = '事人任伝像具務名呪定庫式性懸成承族書案欠氏物特生画簿術記設賞録陥相関';
 
 /** `U+4E8B, U+4EBA, …` — the CSS `unicode-range` for a set of characters. */
 export function kanjiUnicodeRange(characters: string): string {
@@ -100,6 +128,7 @@ export const MODULE_MARKS = {
   images: { icon: 'images', kanji: '画像', reading: 'gazō — pictures' },
   lore: { icon: 'lore', kanji: '伝承', reading: 'denshō — lore, what is handed down' },
   clans: { icon: 'clan', kanji: '氏族', reading: 'shizoku — clans' },
+  relations: { icon: 'relations', kanji: '相関', reading: 'sōkan — correlation; as in 相関図, a chart of who is tied to whom' },
   traits: { icon: 'trait', kanji: '特性', reading: 'tokusei — traits' },
   defects: { icon: 'defect', kanji: '欠陥', reading: 'kekkan — defects' },
   'npc-generator': { icon: 'sorcerer', kanji: '人物', reading: 'jinbutsu — people' },

@@ -1,0 +1,257 @@
+/*
+ * ─── The faction openings ─────────────────────────────────────────────────────────────────
+ *
+ * Motion for `components/brand/FactionWelcomes.tsx` (Dan, 2 Dec 2026). The rules of the three
+ * older openings in `index.css` hold here too:
+ *
+ * - **Timers move it on, not these.** Reduced motion collapses every duration and delay below
+ *   to nothing (index.css), so each piece is simply at rest from the first frame, and the
+ *   leaving is a cut.
+ * - **`both` on everything**, for the same reason.
+ * - **No colour named** (§9). Shapes take theirs from token classes; the one mask reads only
+ *   the alpha of the token it is given.
+ *
+ * ⚠️ Every leaving rule here names its `data-style` as well as `data-leaving`. The intro rules
+ * name the style too, and a leaving rule of equal weight would lose to whichever came later.
+ */
+
+/* ── Sorcerers: the barrier pours down, then drains off the bottom. */
+@keyframes wt-pour {
+  from {
+    transform: translateY(calc(-100% - 2.5rem));
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes wt-drain {
+  to {
+    transform: translateY(calc(100% + 0.5rem));
+  }
+}
+
+.wt-sheet {
+  animation: wt-pour 640ms cubic-bezier(0.55, 0, 0.35, 1) both;
+}
+
+.welcome-overlay[data-style='tobari'] .welcome-content {
+  animation: welcome-in 360ms ease-out 520ms both;
+}
+
+.welcome-overlay[data-leaving='true'][data-style='tobari'] .wt-sheet {
+  animation: wt-drain var(--welcome-leave) cubic-bezier(0.6, 0, 0.4, 1) both;
+}
+
+.welcome-overlay[data-leaving='true'][data-style='tobari'] .welcome-content {
+  animation: welcome-out calc(var(--welcome-leave) * 0.35) ease-in both;
+}
+
+/* ── Curse Users: the thumbprint is pressed, then the paper burns from the middle out. */
+@property --wv-burn {
+  syntax: '<percentage>';
+  inherits: false;
+  /* Below zero, so the gradient's soft edge is off the paper too until the burning starts. */
+  initial-value: -12%;
+}
+
+@keyframes wv-press {
+  0% {
+    opacity: 0;
+    transform: scale(1.6) rotate(-8deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-8deg);
+  }
+}
+
+@keyframes wv-burn {
+  to {
+    --wv-burn: 130%;
+  }
+}
+
+.wv-print {
+  animation: wv-press 380ms cubic-bezier(0.2, 0.9, 0.3, 1) 1000ms both;
+}
+
+.wv-paper {
+  mask-image: radial-gradient(
+    circle at 55% 60%,
+    transparent var(--wv-burn),
+    var(--color-void-950) calc(var(--wv-burn) + 9%)
+  );
+}
+
+.welcome-overlay[data-leaving='true'][data-style='vow'] .wv-paper {
+  animation: wv-burn var(--welcome-leave) cubic-bezier(0.4, 0, 0.7, 0.4) both;
+}
+
+.welcome-overlay[data-leaving='true'][data-style='vow'] .welcome-backdrop {
+  /* The dark goes first, so the paper is seen burning over the app rather than over black. */
+  animation: welcome-out calc(var(--welcome-leave) * 0.45) ease-out both;
+}
+
+/* ── Curses: the eye opens and looks about; then the dark parts like lids. */
+@keyframes we-open {
+  0% {
+    transform: scaleY(0.04);
+  }
+  30% {
+    transform: scaleY(0.04);
+  }
+  55% {
+    transform: scaleY(0.5);
+  }
+  65% {
+    transform: scaleY(0.35);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes we-look {
+  0%,
+  20% {
+    transform: translateX(0);
+  }
+  35%,
+  50% {
+    transform: translateX(-34px);
+  }
+  65%,
+  80% {
+    transform: translateX(30px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes we-lift {
+  to {
+    transform: translateY(-105%);
+  }
+}
+
+@keyframes we-drop {
+  to {
+    transform: translateY(105%);
+  }
+}
+
+.we-eye {
+  transform-origin: 50% 50%;
+  animation: we-open 760ms cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+
+.we-iris {
+  animation: we-look 1400ms ease-in-out 700ms both;
+}
+
+.welcome-overlay[data-leaving='true'][data-style='eye'] .we-lid-top {
+  animation: we-lift var(--welcome-leave) cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+
+.welcome-overlay[data-leaving='true'][data-style='eye'] .we-lid-bottom {
+  animation: we-drop var(--welcome-leave) cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+
+.welcome-overlay[data-leaving='true'][data-style='eye'] .welcome-content {
+  animation: welcome-out calc(var(--welcome-leave) * 0.4) ease-in both;
+}
+
+/* ── UN-PACT: the check fills; then the doors slide apart. */
+@keyframes wc-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes wc-left {
+  to {
+    transform: translateX(-101%);
+  }
+}
+
+@keyframes wc-right {
+  to {
+    transform: translateX(101%);
+  }
+}
+
+.wc-fill {
+  transform-origin: left;
+  animation: wc-fill 900ms cubic-bezier(0.5, 0, 0.3, 1) 450ms both;
+}
+
+.welcome-overlay[data-leaving='true'][data-style='clearance'] .wc-door-left {
+  animation: wc-left var(--welcome-leave) cubic-bezier(0.7, 0, 0.3, 1) calc(var(--welcome-leave) * 0.15)
+    both;
+}
+
+.welcome-overlay[data-leaving='true'][data-style='clearance'] .wc-door-right {
+  animation: wc-right var(--welcome-leave) cubic-bezier(0.7, 0, 0.3, 1)
+    calc(var(--welcome-leave) * 0.15) both;
+}
+
+.welcome-overlay[data-leaving='true'][data-style='clearance'] .welcome-content {
+  animation: welcome-out calc(var(--welcome-leave) * 0.3) ease-in both;
+}
+
+/* ── Deltaforce: the screen comes on; at the end it collapses to a line, then a point. */
+@keyframes wd-on {
+  0% {
+    opacity: 0;
+    transform: scale(1, 0.01);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1, 0.01);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes wd-off {
+  0% {
+    transform: scale(1, 1);
+  }
+  55% {
+    transform: scale(1, 0.004);
+  }
+  100% {
+    transform: scale(0, 0.004);
+  }
+}
+
+.wd-screen > .welcome-content {
+  animation: wd-on 420ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.welcome-overlay[data-leaving='true'][data-style='decrypt'] .wd-screen {
+  animation: wd-off var(--welcome-leave) cubic-bezier(0.6, 0, 0.4, 1) both;
+}
+
+/* ── Neutral: a clean wipe, left to right, along the rule. */
+@keyframes wp-wipe {
+  to {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+.welcome-overlay[data-leaving='true'][data-style='part'] .wp-cover {
+  animation: wp-wipe var(--welcome-leave) cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+

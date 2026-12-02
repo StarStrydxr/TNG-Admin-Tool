@@ -145,9 +145,11 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
       danger: '#c2543f',
     },
   },
-  // The three factions. Each is a full six-colour seed like any other preset, so they go
-  // through the same derivation and the same contrast checking — a theme with a story is not
-  // an excuse for one that cannot be read.
+  // The factions — one for each side in `domain/factions.ts` (UN-PACT, Deltaforce and Neutral
+  // added 2 Dec 2026). Each is a full six-colour seed like any other preset, so they go through
+  // the same derivation and the same contrast checking — a theme with a story is not an excuse
+  // for one that cannot be read. The card templates for the same factions take their palettes
+  // from here (`card-template-presets.ts`), so a faction looks the same in the app and on a card.
   {
     id: 'sorcerer',
     name: 'Sorcerer',
@@ -185,6 +187,45 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
       text: '#e6f0e2',
       accent: '#8fbf4a',
       danger: '#d1453c',
+    },
+  },
+  {
+    id: 'un-pact',
+    name: 'UN-PACT',
+    description: 'Military issue: gunmetal and olive dark, with the crest’s signal orange.',
+    seed: {
+      background: '#0a0b08',
+      surface: '#13150f',
+      border: '#34372b',
+      text: '#efeee6',
+      accent: '#ffc800',
+      danger: '#e0553a',
+    },
+  },
+  {
+    id: 'deltaforce',
+    name: 'Deltaforce',
+    description: 'Encrypted terminal: near-black, and the sigils’ phosphor green.',
+    seed: {
+      background: '#030603',
+      surface: '#081008',
+      border: '#1d3a1d',
+      text: '#e2f5e2',
+      accent: '#00ff00',
+      danger: '#ff5a4d',
+    },
+  },
+  {
+    id: 'neutral',
+    name: 'Neutral',
+    description: 'No side taken: plain greys, a pale steel accent.',
+    seed: {
+      background: '#09090a',
+      surface: '#121214',
+      border: '#2d2d31',
+      text: '#ededef',
+      accent: '#b9bcc6',
+      danger: '#d9524a',
     },
   },
   {

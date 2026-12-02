@@ -64,9 +64,16 @@ export const CURSE_SPEC: GeneratorSpec = {
 export const MISSION_SPEC: GeneratorSpec = {
   kind: 'mission',
   label: 'Mission',
-  blurb: 'A posting, its briefing, and what the briefing gets wrong.',
+  blurb: 'A graded posting: where it is, who it is for, and what needs doing.',
   gradeTable: 'shared.grade.mission',
   fields: [
+    // Rolled first, not because the server states it first, but so its tag — `faction-curses`
+    // and so on — is already in the coherence context by the time location, client, briefing
+    // and the objective/complication tables roll (CLAUDE.md §9, coherentPool). Untagged canon
+    // (nearly all of it, today) stays eligible regardless of which faction comes up: tags only
+    // ever exclude, never require, so this is a soft steer, not a hard filter — a GM who wants
+    // a specific faction can lock this field or edit it directly, same as any other.
+    { key: 'faction', label: 'Open To', tableId: 'mission.faction', gradeScaled: false },
     // Labelled as the server labels it, so a pasted posting's `Mission Type:` line finds this
     // field in the harvester. The key stays `type`, so nothing downstream moves.
     { key: 'type', label: 'Mission type', tableId: 'mission.type' },

@@ -61,6 +61,7 @@ Fifteen modules, down the sidebar:
 | **Image Library** | A shared stock of pictures for missions and scenarios — titled, tagged, credited and licensed, searchable by tag. Pick one into any record from its picture field, and swap collections with other staff as a single `.tngpack` file. |
 | **Lore** | Places, clans, organisations, incidents — the parts of the world no generator can roll. |
 | **Clans** | A full clan editor: hierarchy seats by tier, bonuses, mutations, the clan vault, prevalent members, a computed member roster, and rolling an NPC straight into an empty seat. |
+| **Relations** | An Obsidian-style node map of the vault: characters and missions as their pictures, ties drawn by type (family, rival, mentor, went on, clan…), filterable, draggable and searchable. |
 | **Traits** / **Defects** | Write a perk or a drawback once — its description, its named lines (◆ bonus, ◆ drawback, ◇ neither), rarity and cost — and put it on any sheet. |
 | **NPC Generator** | Sorcerers, curse users and curses. |
 | **Techniques** | Cursed techniques across eleven types, each with its own tables; shikigami techniques bring their own shikigami. |
@@ -68,7 +69,7 @@ Fifteen modules, down the sidebar:
 | **Bounties** | A posting on somebody the Academy wants dealt with, in the server's format, with its own economy. |
 | **Situation** | A mission, the curse actually in it and the tool left behind — one seed, saved pre-linked. |
 | **Cursed Objects** / **Cursed Tools** | Sealed, dormant and active objects; graded tools with properties and costs. |
-| **Settings** | The interface (Jujutsu or Classic), themes, readability, accessibility, the start-up welcome, export folder, backups, card styling, and an in-app editor for the export templates. |
+| **Settings** | The interface (Jujutsu or one per faction), themes, readability, accessibility, the start-up welcome, export folder, backups, card styling, and an in-app editor for the export templates. |
 
 And what they all share:
 
@@ -280,11 +281,12 @@ your own table additions, images, exports, backups and logs.
 
 ## Where the project is up to
 
-**v0.4.2 — Novax.** A shared client for TNG staff. New in 0.4.2: an image library with
-shareable picture packs; the whole character or cursed tool sheet as one graphic in eight styles;
-cursed tool cards; twelve more card entrances (two made for each card kind) and four more effects;
-and card templates for the server's factions and clans, editable in Settings. 0.4.1 brought card
-frames, patterns and animated entrances, mission cards and Briefs, and the briefing films.
+**v0.4.3 — Novax.** A shared client for TNG staff. New in 0.4.3: seven interfaces — Jujutsu
+and one laid out for each faction — with nine opening animations, a theme and an app icon for
+each faction; soft mission rules under the generator (locations in Japan, known clients, CR in
+steps of 5 or 10); and the Relations page, an Obsidian-style map of who is tied to whom and who
+went on what. The Classic interface is gone. 0.4.2 brought the image library and its packs, full
+sheets, cursed tool cards and card templates for factions and clans.
 
 - **Phases 0–2** — the shell, the domain model, vault CRUD, the character sheet, and the
   generator engine: seeded, deterministic, per-field locking, re-rolls from derived sub-seeds.
@@ -331,21 +333,35 @@ frames, patterns and animated entrances, mission cards and Briefs, and the brief
   duplicates are skipped on import, and pictures whose licence doesn't allow sharing stay out of
   a pack unless you include them on purpose.
 - **Comfort** — word-triple seeds (`ash-gantry-nine`), undo/redo, keyboard rolling, duplicate
-  warnings, backups with restore, themes including three faction palettes, per-kind insignia,
+  warnings, backups with restore, themes including one for each faction (Sorcerers, Curse Users, Curses, UN-PACT, Deltaforce, Neutral), per-kind insignia,
   a background image, and two vendored accessible typefaces.
-- **Two interfaces.** *Jujutsu* is the default: a board of plaques with a stamped icon and two
-  kanji for every page, a sidebar that folds down to its icons, title cards, an always-visible
-  "Viewing as" rank stamp, file-tab sections and an original icon set. *Classic* is the
-  interface exactly as it shipped in v0.3.3, one click away in Settings. Same pages, same
-  records, same themes either way.
+- **Seven interfaces, each laid out differently.** Jujutsu — a board of plaques with a stamped
+  icon and two kanji for every page, folding down to its icons — and one per faction: the
+  Sorcerers' register of tags hung from ropes, the Curse Users' ledger, the Curses' dock of
+  eyes, UN-PACT's command console, Deltaforce's terminal and Neutral's plain bar. Every one
+  keeps the "Viewing as" rank in sight, and any theme can wear any of them.
+- **A relations map.** Every character and mission as a node showing its picture, joined by
+  ties read from Relationships, Mission logs, Clan lines and record links — ten kinds, each
+  drawn differently. Names the vault doesn't hold yet show as placeholders. Each node can show
+  its faction as an emblem or a patterned ring; filter or group by faction, resize nodes and
+  names, zoom with buttons or keys, and fold the legend away.
+- **Mission rules you can switch off.** Under the mission generator: locations in real
+  Japanese towns and cities, clients drawn from the factions, known figures and your own vault,
+  no briefing or hidden truth, complications on or off, no Veil/Support/Payout, and CR rounded to
+  steps of 5 or 10.
+- **An app icon for each interface.** The window and taskbar icon changes with the interface,
+  in your theme's colours; icon files for the installed app, one set per interface, are in
+  `src-tauri/icons/interfaces/` — copy one set over `src-tauri/icons/` before building to use
+  it.
 - **Original artwork throughout** — the server's name 次世代 as a seal, brushed-ink rules,
   eighteen icons drawn from the setting's vocabulary rather than its artwork. No series logo
   or character art, and everything is drawn in the theme's own colours.
-- **A start-up welcome** in three styles (the veil lifts, the seal breaks, a quiet title card)
-  or none: under three seconds, skippable with any key, still under reduced motion.
-- **Canon** — 1,869 entries across 143 tables, guarded by a test that rolls every generator at
+- **A start-up welcome** in nine styles — the veil lifts, the seal breaks, a quiet title card,
+  and one per faction (the barrier falls, a binding vow, an eye opens, clearance check,
+  decrypt, a rule and a wipe) — or none: under three seconds, skippable with any key, still under reduced motion.
+- **Canon** — 2,000 entries across 147 tables, guarded by a test that rolls every generator at
   every grade and fails on a blank field, a missing table or too little variety.
-- **775 unit tests** across 44 files, plus typecheck and tests on every push.
+- **857 unit tests** across 50 files, plus typecheck and tests on every push.
 
 **Next — Phase 3**
 

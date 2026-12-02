@@ -2,23 +2,53 @@
  * The welcome at start-up: which one plays, how long it stays, and what it says.
  *
  * Three sequences and an off switch (Dan, 11 Nov 2026 — asked to choose between them, he asked
- * to be able to swap). The drawing is in `components/brand/Welcome.tsx`; what lives here is
- * everything about it that is a decision rather than a picture, so it can be tested.
+ * to be able to swap), and since 2 Dec 2026 one more per faction, to go with the faction
+ * interfaces. Which welcome plays is its own setting, apart from the interface and the theme:
+ * any of them can open any interface. The drawing is in `components/brand/Welcome.tsx` and
+ * `FactionWelcomes.tsx`; what lives here is everything about it that is a decision rather than
+ * a picture, so it can be tested.
  *
  * Pure (CLAUDE.md §3).
  */
 
-export type WelcomeStyle = 'veil' | 'seal' | 'card' | 'off';
+export type WelcomeStyle =
+  | 'veil'
+  | 'seal'
+  | 'card'
+  | 'tobari'
+  | 'vow'
+  | 'eye'
+  | 'clearance'
+  | 'decrypt'
+  | 'part'
+  | 'off';
 
 /** A style that actually draws something. */
 export type WelcomeSequence = Exclude<WelcomeStyle, 'off'>;
 
-export const WELCOME_STYLES: readonly WelcomeStyle[] = ['veil', 'seal', 'card', 'off'];
+export const WELCOME_STYLES: readonly WelcomeStyle[] = [
+  'veil',
+  'seal',
+  'card',
+  'tobari',
+  'vow',
+  'eye',
+  'clearance',
+  'decrypt',
+  'part',
+  'off',
+];
 
 export const WELCOME_STYLE_LABELS: Record<WelcomeStyle, string> = {
   veil: 'The veil lifts',
   seal: 'The seal breaks',
   card: 'Quiet title card',
+  tobari: 'Sorcerers: the barrier falls',
+  vow: 'Curse Users: a binding vow',
+  eye: 'Curses: an eye opens',
+  clearance: 'UN-PACT: clearance check',
+  decrypt: 'Deltaforce: decrypt',
+  part: 'Neutral: a rule, and a wipe',
   off: 'No welcome',
 };
 
@@ -26,6 +56,12 @@ export const WELCOME_STYLE_NOTES: Record<WelcomeStyle, string> = {
   veil: 'The window opens under a dark curtain, which rises off the app with a lit hem.',
   seal: 'A paper talisman holds the window shut, then tears down the middle and parts.',
   card: 'The seal and the welcome fade in over the app and out again.',
+  tobari: 'A curtain of black pours down over the window, then drains away off the bottom.',
+  vow: 'Terms written on paper and sealed with a red thumbprint; then the paper burns away.',
+  eye: 'A shut eye opens and looks about; then the dark parts like eyelids.',
+  clearance: 'The crest, a check that fills, and two blast doors sliding apart.',
+  decrypt: 'The title resolves out of scrambled glyphs; then the screen switches off like a CRT.',
+  part: 'A single rule drawn across, the welcome either side of it, and a clean wipe away.',
   off: 'Straight into the app.',
 };
 
@@ -99,6 +135,12 @@ export const WELCOME_TIMING: Record<WelcomeSequence, WelcomeTiming> = {
   veil: { show: 1900, leave: 900 },
   seal: { show: 1900, leave: 850 },
   card: { show: 1500, leave: 450 },
+  tobari: { show: 2000, leave: 900 },
+  vow: { show: 2100, leave: 800 },
+  eye: { show: 2000, leave: 750 },
+  clearance: { show: 2100, leave: 700 },
+  decrypt: { show: 2000, leave: 600 },
+  part: { show: 1700, leave: 600 },
 };
 
 /** A key or a click ends it early, and it leaves faster than it would have on its own. */

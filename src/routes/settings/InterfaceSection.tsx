@@ -24,9 +24,10 @@ let returnFocus = false;
 /**
  * Which interface is drawn.
  *
- * Two, and the choice is only about the furniture: the pages, the records, the theme and every
- * other setting are the same in both. It takes effect at once, and the page you are on stays
- * the page you are on.
+ * Seven — Jujutsu and one per faction — and the choice is only about the furniture: the pages,
+ * the records and every other setting are the same in all of them. The theme and the welcome
+ * are chosen separately (Dan, 2 Dec 2026), so picking UN-PACT here does not repaint anything.
+ * It takes effect at once, and the page you are on stays the page you are on.
  */
 export function InterfaceSection() {
   const { settings, setShell } = useSettings();
@@ -52,7 +53,7 @@ export function InterfaceSection() {
   return (
     <SectionCard
       title="Interface"
-      description="How the app is drawn. Your records, theme and settings are the same either way."
+      description="How the app is laid out. Your records and settings are the same in every one; the colours are the theme's, chosen below."
     >
       <div className="flex flex-col gap-1">
         {INTERFACE_STYLES.map((option: InterfaceStyle) => (

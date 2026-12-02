@@ -40,13 +40,13 @@ export function applyAppearance(settings: Settings): void {
   root.dataset['reducedMotion'] = String(appearance.reducedMotion || prefersReducedMotion());
   root.dataset['strongFocus'] = String(appearance.strongFocus);
 
-  // Which interface is drawn. Components that differ in structure read the setting; this is
-  // for what differs only in shape — corner radii, scrollbars — and can be said once in CSS.
-  root.dataset['interface'] = settings.shell.style;
-
   // Drives `color-scheme`, so native selects, checkboxes and scrollbars follow a light theme
   // instead of staying dark against it.
   root.dataset['themeLight'] = String(isLight(theme.seed.background));
+
+  // Which interface is drawn. Read only by the corner radii and the few shape rules in
+  // `styles/interfaces.css` — never for colour, which stays the theme's (§9).
+  root.dataset['interface'] = settings.shell.style;
 
   // Only the knobs here; the picture itself is set separately, because reading it is async.
   root.style.setProperty('--bg-image-opacity', String(settings.background.opacity));

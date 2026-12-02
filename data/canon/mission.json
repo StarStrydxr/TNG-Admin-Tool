@@ -1,4 +1,46 @@
 {
+  "mission.faction": [
+    {
+      "id": "sorcerers",
+      "value": "Sorcerers",
+      "weight": 20,
+      "tags": [
+        "faction-sorcerers"
+      ]
+    },
+    {
+      "id": "curse-users",
+      "value": "Curse Users",
+      "weight": 3,
+      "tags": [
+        "faction-curse-users"
+      ]
+    },
+    {
+      "id": "curses",
+      "value": "Curses",
+      "weight": 3,
+      "tags": [
+        "faction-curses"
+      ]
+    },
+    {
+      "id": "un-pact",
+      "value": "UN-PACT",
+      "weight": 2,
+      "tags": [
+        "faction-un-pact"
+      ]
+    },
+    {
+      "id": "deltaforce",
+      "value": "Deltaforce",
+      "weight": 2,
+      "tags": [
+        "faction-deltaforce"
+      ]
+    }
+  ],
   "mission.type": [
     {
       "id": "exorcism",
@@ -12,7 +54,7 @@
     },
     {
       "id": "investigation",
-      "value": "Investigation — grade the site, do not engage",
+      "value": "Investigation",
       "weight": 4
     },
     {
@@ -55,6 +97,11 @@
         "grade-1",
         "special-grade"
       ]
+    },
+    {
+      "id": "annihilation",
+      "value": "Annihilation",
+      "weight": 1
     }
   ],
   "mission.location": [
@@ -421,6 +468,594 @@
       ]
     }
   ],
+  "mission.place": [
+    {
+      "id": "sapporo",
+      "value": "Sapporo"
+    },
+    {
+      "id": "hakodate",
+      "value": "Hakodate"
+    },
+    {
+      "id": "otaru",
+      "value": "Otaru"
+    },
+    {
+      "id": "asahikawa",
+      "value": "Asahikawa"
+    },
+    {
+      "id": "kushiro",
+      "value": "Kushiro"
+    },
+    {
+      "id": "yubari",
+      "value": "Yubari"
+    },
+    {
+      "id": "aomori",
+      "value": "Aomori"
+    },
+    {
+      "id": "hirosaki",
+      "value": "Hirosaki"
+    },
+    {
+      "id": "morioka",
+      "value": "Morioka"
+    },
+    {
+      "id": "tono",
+      "value": "Tono"
+    },
+    {
+      "id": "sendai",
+      "value": "Sendai"
+    },
+    {
+      "id": "ishinomaki",
+      "value": "Ishinomaki"
+    },
+    {
+      "id": "akita",
+      "value": "Akita"
+    },
+    {
+      "id": "yamagata",
+      "value": "Yamagata"
+    },
+    {
+      "id": "fukushima",
+      "value": "Fukushima"
+    },
+    {
+      "id": "aizuwakamatsu",
+      "value": "Aizuwakamatsu"
+    },
+    {
+      "id": "mito",
+      "value": "Mito"
+    },
+    {
+      "id": "utsunomiya",
+      "value": "Utsunomiya"
+    },
+    {
+      "id": "nikko",
+      "value": "Nikko"
+    },
+    {
+      "id": "maebashi",
+      "value": "Maebashi"
+    },
+    {
+      "id": "kawagoe",
+      "value": "Kawagoe"
+    },
+    {
+      "id": "chiba",
+      "value": "Chiba"
+    },
+    {
+      "id": "yokohama",
+      "value": "Yokohama"
+    },
+    {
+      "id": "kamakura",
+      "value": "Kamakura"
+    },
+    {
+      "id": "yokosuka",
+      "value": "Yokosuka"
+    },
+    {
+      "id": "hachioji",
+      "value": "Hachioji"
+    },
+    {
+      "id": "shinjuku-tokyo",
+      "value": "Shinjuku, Tokyo"
+    },
+    {
+      "id": "shibuya-tokyo",
+      "value": "Shibuya, Tokyo"
+    },
+    {
+      "id": "setagaya-tokyo",
+      "value": "Setagaya, Tokyo"
+    },
+    {
+      "id": "adachi-tokyo",
+      "value": "Adachi, Tokyo"
+    },
+    {
+      "id": "taito-tokyo",
+      "value": "Taito, Tokyo"
+    },
+    {
+      "id": "okutama-tokyo",
+      "value": "Okutama, Tokyo"
+    },
+    {
+      "id": "hakone-kanagawa",
+      "value": "Hakone, Kanagawa"
+    },
+    {
+      "id": "kusatsu-gunma",
+      "value": "Kusatsu, Gunma"
+    },
+    {
+      "id": "niigata",
+      "value": "Niigata"
+    },
+    {
+      "id": "kanazawa",
+      "value": "Kanazawa"
+    },
+    {
+      "id": "toyama",
+      "value": "Toyama"
+    },
+    {
+      "id": "fukui",
+      "value": "Fukui"
+    },
+    {
+      "id": "kofu",
+      "value": "Kofu"
+    },
+    {
+      "id": "matsumoto",
+      "value": "Matsumoto"
+    },
+    {
+      "id": "nagano",
+      "value": "Nagano"
+    },
+    {
+      "id": "takayama",
+      "value": "Takayama"
+    },
+    {
+      "id": "shizuoka",
+      "value": "Shizuoka"
+    },
+    {
+      "id": "hamamatsu",
+      "value": "Hamamatsu"
+    },
+    {
+      "id": "nagoya",
+      "value": "Nagoya"
+    },
+    {
+      "id": "shirakawa-gifu",
+      "value": "Shirakawa, Gifu"
+    },
+    {
+      "id": "nozawaonsen-nagano",
+      "value": "Nozawaonsen, Nagano"
+    },
+    {
+      "id": "kyoto",
+      "value": "Kyoto"
+    },
+    {
+      "id": "nara",
+      "value": "Nara"
+    },
+    {
+      "id": "osaka",
+      "value": "Osaka"
+    },
+    {
+      "id": "kobe",
+      "value": "Kobe"
+    },
+    {
+      "id": "himeji",
+      "value": "Himeji"
+    },
+    {
+      "id": "wakayama",
+      "value": "Wakayama"
+    },
+    {
+      "id": "otsu",
+      "value": "Otsu"
+    },
+    {
+      "id": "totsukawa-nara",
+      "value": "Totsukawa, Nara"
+    },
+    {
+      "id": "okayama",
+      "value": "Okayama"
+    },
+    {
+      "id": "kurashiki",
+      "value": "Kurashiki"
+    },
+    {
+      "id": "hiroshima",
+      "value": "Hiroshima"
+    },
+    {
+      "id": "onomichi",
+      "value": "Onomichi"
+    },
+    {
+      "id": "matsue",
+      "value": "Matsue"
+    },
+    {
+      "id": "tottori",
+      "value": "Tottori"
+    },
+    {
+      "id": "matsuyama",
+      "value": "Matsuyama"
+    },
+    {
+      "id": "takamatsu",
+      "value": "Takamatsu"
+    },
+    {
+      "id": "kochi",
+      "value": "Kochi"
+    },
+    {
+      "id": "tokushima",
+      "value": "Tokushima"
+    },
+    {
+      "id": "kamikatsu-tokushima",
+      "value": "Kamikatsu, Tokushima"
+    },
+    {
+      "id": "fukuoka",
+      "value": "Fukuoka"
+    },
+    {
+      "id": "kitakyushu",
+      "value": "Kitakyushu"
+    },
+    {
+      "id": "nagasaki",
+      "value": "Nagasaki"
+    },
+    {
+      "id": "kumamoto",
+      "value": "Kumamoto"
+    },
+    {
+      "id": "oita",
+      "value": "Oita"
+    },
+    {
+      "id": "beppu",
+      "value": "Beppu"
+    },
+    {
+      "id": "miyazaki",
+      "value": "Miyazaki"
+    },
+    {
+      "id": "kagoshima",
+      "value": "Kagoshima"
+    },
+    {
+      "id": "yakushima-kagoshima",
+      "value": "Yakushima, Kagoshima"
+    },
+    {
+      "id": "naha",
+      "value": "Naha"
+    }
+  ],
+  "mission.site": [
+    {
+      "id": "a-school",
+      "value": "A school",
+      "tags": [
+        "built",
+        "indoor",
+        "public"
+      ]
+    },
+    {
+      "id": "a-university-campus",
+      "value": "A university campus",
+      "tags": [
+        "built",
+        "urban",
+        "public"
+      ]
+    },
+    {
+      "id": "a-hospital",
+      "value": "A hospital",
+      "tags": [
+        "built",
+        "indoor",
+        "urban",
+        "public"
+      ]
+    },
+    {
+      "id": "a-shrine",
+      "value": "A shrine",
+      "tags": [
+        "outdoor",
+        "public"
+      ]
+    },
+    {
+      "id": "a-temple",
+      "value": "A temple",
+      "tags": [
+        "outdoor",
+        "public"
+      ]
+    },
+    {
+      "id": "a-cemetery",
+      "value": "A cemetery",
+      "tags": [
+        "outdoor",
+        "public"
+      ]
+    },
+    {
+      "id": "a-shopping-centre",
+      "value": "A shopping centre",
+      "tags": [
+        "built",
+        "indoor",
+        "urban",
+        "public"
+      ]
+    },
+    {
+      "id": "a-train-station",
+      "value": "A train station",
+      "tags": [
+        "built",
+        "urban",
+        "public"
+      ]
+    },
+    {
+      "id": "a-subway-line",
+      "value": "A subway line",
+      "tags": [
+        "built",
+        "indoor",
+        "urban",
+        "public"
+      ]
+    },
+    {
+      "id": "an-apartment-block",
+      "value": "An apartment block",
+      "tags": [
+        "built",
+        "indoor",
+        "urban",
+        "residential"
+      ]
+    },
+    {
+      "id": "a-housing-estate",
+      "value": "A housing estate",
+      "tags": [
+        "built",
+        "urban",
+        "residential"
+      ]
+    },
+    {
+      "id": "an-office-building",
+      "value": "An office building",
+      "tags": [
+        "built",
+        "indoor",
+        "urban"
+      ]
+    },
+    {
+      "id": "a-hotel",
+      "value": "A hotel",
+      "tags": [
+        "built",
+        "indoor",
+        "urban",
+        "residential"
+      ]
+    },
+    {
+      "id": "a-hot-spring-inn",
+      "value": "A hot spring inn",
+      "tags": [
+        "built",
+        "indoor",
+        "residential",
+        "water"
+      ]
+    },
+    {
+      "id": "a-construction-site",
+      "value": "A construction site",
+      "tags": [
+        "built",
+        "outdoor",
+        "urban"
+      ]
+    },
+    {
+      "id": "a-factory",
+      "value": "A factory",
+      "tags": [
+        "built",
+        "indoor"
+      ]
+    },
+    {
+      "id": "a-warehouse",
+      "value": "A warehouse",
+      "tags": [
+        "built",
+        "indoor"
+      ]
+    },
+    {
+      "id": "a-car-park",
+      "value": "A car park",
+      "tags": [
+        "built",
+        "urban"
+      ]
+    },
+    {
+      "id": "a-park",
+      "value": "A park",
+      "tags": [
+        "outdoor",
+        "urban",
+        "public"
+      ]
+    },
+    {
+      "id": "a-forest",
+      "value": "A forest",
+      "tags": [
+        "outdoor"
+      ]
+    },
+    {
+      "id": "a-mountain-trail",
+      "value": "A mountain trail",
+      "tags": [
+        "outdoor"
+      ]
+    },
+    {
+      "id": "a-river-bank",
+      "value": "A river bank",
+      "tags": [
+        "outdoor",
+        "water"
+      ]
+    },
+    {
+      "id": "a-beach",
+      "value": "A beach",
+      "tags": [
+        "outdoor",
+        "water",
+        "public"
+      ]
+    },
+    {
+      "id": "a-fishing-port",
+      "value": "A fishing port",
+      "tags": [
+        "outdoor",
+        "water"
+      ]
+    },
+    {
+      "id": "a-ferry-terminal",
+      "value": "A ferry terminal",
+      "tags": [
+        "built",
+        "water",
+        "public"
+      ]
+    },
+    {
+      "id": "a-dam",
+      "value": "A dam",
+      "tags": [
+        "built",
+        "outdoor",
+        "water"
+      ]
+    },
+    {
+      "id": "a-tunnel",
+      "value": "A tunnel",
+      "tags": [
+        "built",
+        "indoor"
+      ]
+    },
+    {
+      "id": "a-theme-park",
+      "value": "A theme park",
+      "tags": [
+        "outdoor",
+        "public"
+      ]
+    },
+    {
+      "id": "an-aquarium",
+      "value": "An aquarium",
+      "tags": [
+        "built",
+        "indoor",
+        "public",
+        "water"
+      ]
+    },
+    {
+      "id": "a-police-station",
+      "value": "A police station",
+      "tags": [
+        "built",
+        "indoor",
+        "urban",
+        "public"
+      ]
+    },
+    {
+      "id": "a-farm",
+      "value": "A farm",
+      "tags": [
+        "outdoor",
+        "residential"
+      ]
+    },
+    {
+      "id": "a-ski-resort",
+      "value": "A ski resort",
+      "tags": [
+        "outdoor",
+        "public"
+      ]
+    }
+  ],
   "mission.client": [
     {
       "id": "association",
@@ -521,6 +1156,96 @@
     {
       "id": "anonymous",
       "value": "An anonymous posting with an address, a time, and nothing else"
+    }
+  ],
+  "mission.client.named": [
+    {
+      "id": "sorcerers",
+      "value": "Sorcerers",
+      "weight": 4,
+      "tags": [
+        "faction-sorcerers"
+      ]
+    },
+    {
+      "id": "curse-users",
+      "value": "Curse Users",
+      "weight": 4,
+      "tags": [
+        "faction-curse-users"
+      ]
+    },
+    {
+      "id": "curses",
+      "value": "Curses",
+      "weight": 4,
+      "tags": [
+        "faction-curses"
+      ]
+    },
+    {
+      "id": "un-pact",
+      "value": "UN-PACT",
+      "weight": 4,
+      "tags": [
+        "faction-un-pact"
+      ]
+    },
+    {
+      "id": "deltaforce",
+      "value": "Deltaforce",
+      "weight": 4,
+      "tags": [
+        "faction-deltaforce"
+      ]
+    },
+    {
+      "id": "the-jujutsu-inspector-general",
+      "value": "The Jujutsu Inspector General",
+      "weight": 2,
+      "tags": [
+        "faction-sorcerers"
+      ]
+    },
+    {
+      "id": "the-jujutsu-higher-ups",
+      "value": "The Jujutsu Higher-Ups",
+      "weight": 2,
+      "tags": [
+        "faction-sorcerers"
+      ]
+    },
+    {
+      "id": "tokyo-jujutsu-high",
+      "value": "Tokyo Jujutsu High",
+      "weight": 2,
+      "tags": [
+        "faction-sorcerers"
+      ]
+    },
+    {
+      "id": "kyoto-jujutsu-high",
+      "value": "Kyoto Jujutsu High",
+      "weight": 2,
+      "tags": [
+        "faction-sorcerers"
+      ]
+    },
+    {
+      "id": "the-principal-of-tokyo-jujutsu-high",
+      "value": "The Principal of Tokyo Jujutsu High",
+      "weight": 1,
+      "tags": [
+        "faction-sorcerers"
+      ]
+    },
+    {
+      "id": "the-principal-of-kyoto-jujutsu-high",
+      "value": "The Principal of Kyoto Jujutsu High",
+      "weight": 1,
+      "tags": [
+        "faction-sorcerers"
+      ]
     }
   ],
   "mission.briefing": [
@@ -985,6 +1710,36 @@
       "grades": [
         "special-grade"
       ]
+    },
+    {
+      "id": "investigate-curse-group",
+      "value": "Investigate the curse user group behind it",
+      "weight": 2
+    },
+    {
+      "id": "exterminate-curse-group",
+      "value": "Exterminate the curse user group outright",
+      "weight": 2
+    },
+    {
+      "id": "leave-branded-mark",
+      "value": "Leave the client's signature cursed object, sealed in a briefcase",
+      "weight": 2
+    },
+    {
+      "id": "investigate-outpost",
+      "value": "Investigate the group's outpost",
+      "weight": 2
+    },
+    {
+      "id": "investigate-missing-object",
+      "value": "Investigate where a cursed object has gone missing from",
+      "weight": 2
+    },
+    {
+      "id": "protect-civilian-lives",
+      "value": "Ensure no civilian lives are lost",
+      "weight": 2
     }
   ],
   "mission.complication": [

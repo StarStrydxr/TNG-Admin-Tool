@@ -339,8 +339,6 @@ export function GeneratorPanel({ specs, renderExtra }: GeneratorPanelProps) {
               onRecommendedGradeChange={gen.setRecommendedGrade}
               hosts={gen.hosts}
               onHostsChange={gen.setHosts}
-              faction={gen.faction}
-              onFactionChange={gen.setFaction}
               slotsFilled={gen.slotsFilled}
               onSlotsFilledChange={gen.setSlotsFilled}
               slotsTotal={gen.slotsTotal}

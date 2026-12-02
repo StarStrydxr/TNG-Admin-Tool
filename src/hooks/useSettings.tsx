@@ -25,7 +25,9 @@ import {
   type HostRewards,
 } from '../domain/difficulty';
 import type { Role } from '../domain/roles';
-import type { InterfaceStyle, ShellSettings } from '../domain/shell';
+import type { MissionRules } from '../domain/mission-rules';
+import type { RelationsView } from '../domain/relations-view';
+import type { ShellSettings } from '../domain/shell';
 import type { WelcomeSettings } from '../domain/welcome';
 import { presetById, type ThemeSeed } from '../domain/theme';
 import { loadSettings, saveSettings } from '../services/settings';
@@ -61,6 +63,8 @@ interface SettingsContextValue {
   readonly setWelcome: (patch: Partial<WelcomeSettings>) => void;
   /** Which interface is drawn, and whether its sidebar is folded. */
   readonly setShell: (patch: Partial<ShellSettings>) => void;
+  readonly setMissionRules: (patch: Partial<MissionRules>) => void;
+  readonly setRelationsView: (patch: Partial<RelationsView>) => void;
   readonly reset: () => void;
 }
 
@@ -229,6 +233,14 @@ export function SettingsProvider({ children }: { readonly children: ReactNode })
     setSettings((current) => ({ ...current, shell: { ...current.shell, ...patch } }));
   }, []);
 
+  const setMissionRules = useCallback((patch: Partial<MissionRules>) => {
+    setSettings((current) => ({ ...current, missionRules: { ...current.missionRules, ...patch } }));
+  }, []);
+
+  const setRelationsView = useCallback((patch: Partial<RelationsView>) => {
+    setSettings((current) => ({ ...current, relationsView: { ...current.relationsView, ...patch } }));
+  }, []);
+
   const rememberSeededTraits = useCallback((ids: readonly string[]) => {
     setSettings((current) => {
       const merged = [...new Set([...current.seededTraits, ...ids])];
@@ -268,6 +280,8 @@ export function SettingsProvider({ children }: { readonly children: ReactNode })
       rememberSeededTraits,
       setWelcome,
       setShell,
+      setMissionRules,
+      setRelationsView,
       reset,
     }),
     [
@@ -292,6 +306,8 @@ export function SettingsProvider({ children }: { readonly children: ReactNode })
       rememberSeededTraits,
       setWelcome,
       setShell,
+      setMissionRules,
+      setRelationsView,
       reset,
     ],
   );
@@ -305,7 +321,3 @@ export function useSettings(): SettingsContextValue {
   return context;
 }
 
-/** Which interface is being drawn. For the few components that are drawn differently in each. */
-export function useInterfaceStyle(): InterfaceStyle {
-  return useSettings().settings.shell.style;
-}

@@ -10,6 +10,8 @@ import { parseSheetSettings } from './sheet-style';
 import { parseBriefingSettings } from './briefing';
 import { parseDecor } from './card-decor';
 import { parseMotion } from './card-motion';
+import { parseMissionRules } from './mission-rules';
+import { parseRelationsView } from './relations-view';
 import { parseShell } from './shell';
 import { parseWelcome } from './welcome';
 import {
@@ -309,5 +311,7 @@ export function parseSettings(value: unknown): Settings {
       : [],
     welcome: parseWelcome(raw['welcome']),
     shell: parseShell(raw['shell']),
+    missionRules: parseMissionRules(raw['missionRules']),
+    relationsView: parseRelationsView(raw['relationsView']),
   };
 }

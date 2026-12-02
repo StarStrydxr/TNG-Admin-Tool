@@ -45,3 +45,8 @@ config.json
 
 # A git bundle made to carry a release to a machine without access; never content.
 *.bundle
+
+# Mission postings fed to the mission agent (.claude/agents/mission-agent.md). Other GMs'
+# writing stays on the machine it was pasted on; what the agent learned (patterns.md) and
+# proposes (proposals/) is committed.
+/docs/missions/corpus/

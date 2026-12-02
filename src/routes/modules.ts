@@ -11,6 +11,7 @@ import { NpcGeneratorPage } from './npc-generator/NpcGeneratorPage';
 import { ImageLibraryPage } from './images/ImageLibraryPage';
 import { LibraryPage } from './library/LibraryPage';
 import { LorePage } from './lore/LorePage';
+import { RelationsPage } from './relations/RelationsPage';
 import { SettingsPage } from './settings/SettingsPage';
 import { SituationPage } from './situation/SituationPage';
 import { TechniqueGeneratorPage } from './technique-generator/TechniqueGeneratorPage';
@@ -23,6 +24,7 @@ export type ModuleId =
   | 'images'
   | 'lore'
   | 'clans'
+  | 'relations'
   | 'traits'
   | 'defects'
   | 'bounty-generator'
@@ -103,6 +105,13 @@ export const MODULES: readonly ModuleDefinition[] = [
     Page: ClansPage,
   },
   {
+    id: 'relations',
+    group: 'records',
+    label: 'Relations',
+    blurb: 'Who is tied to whom, and who went on what — the vault as a map.',
+    Page: RelationsPage,
+  },
+  {
     id: 'traits',
     group: 'records',
     label: 'Traits',
@@ -134,7 +143,7 @@ export const MODULES: readonly ModuleDefinition[] = [
     id: 'mission-generator',
     group: 'generators',
     label: 'Mission Generator',
-    blurb: 'Graded missions, and what the briefing gets wrong.',
+    blurb: 'Graded postings: where, for whom, and what needs doing.',
     Page: MissionGeneratorPage,
   },
   {

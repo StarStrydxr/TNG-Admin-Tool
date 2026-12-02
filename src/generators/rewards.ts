@@ -19,6 +19,7 @@ import {
   type RewardBucket,
 } from '../domain/difficulty';
 import { gradeLabel } from '../domain/grades';
+import { roundToStep } from '../domain/mission-rules';
 import { createRng, deriveSeed } from './rng';
 
 function pickIn(band: Band, rng: ReturnType<typeof createRng>): number {
@@ -66,10 +67,14 @@ function rollBucket(
   seed: string,
   key: string,
   nonce: number,
+  crStep: number,
 ): { readonly lines: readonly string[]; readonly totals: BucketTotals } {
   const rng = createRng(deriveSeed(seed, `@rewards.${key}`, nonce));
 
-  const cr = pickIn(bucket.cr, rng);
+  // Rounded after the draw, so the rule changes only the CR and every other number in the
+  // bucket rolls exactly as it would without it.
+  const [crLow, crHigh] = bandToCount(bucket.cr);
+  const cr = crStep > 0 ? roundToStep(pickIn(bucket.cr, rng), crStep, crLow, crHigh) : pickIn(bucket.cr, rng);
   const traitPoints = pickIn(bucket.traitPoints, rng);
   const yen = roundMoney(pickIn(bucket.yen, rng), bucket.yen);
 
@@ -96,7 +101,7 @@ function rollBucket(
  * Dan said plainly that chests do not count toward the 3× and 2×. The closing line says so in
  * the output too, so nobody reading a posting has to remember it.
  */
-function hostLines(totals: BucketTotals, hosts: HostRewards): readonly string[] {
+function hostLines(totals: BucketTotals, hosts: HostRewards, crStep = 0): readonly string[] {
   const lines: string[] = [];
 
   for (const [label, factor] of [
@@ -104,7 +109,10 @@ function hostLines(totals: BucketTotals, hosts: HostRewards): readonly string[] 
     ['Secondary host', hosts.secondary],
   ] as const) {
     const parts: string[] = [];
-    if (totals.cr > 0) parts.push(`${grouped(totals.cr * factor)} CR`);
+    // A multiplier set to something like 1.5 in Settings would take a rounded total off the
+    // step, so the host's CR is put back on it.
+    const hostCr = crStep > 0 ? Math.round((totals.cr * factor) / crStep) * crStep : totals.cr * factor;
+    if (totals.cr > 0) parts.push(`${grouped(hostCr)} CR`);
     if (totals.traitPoints > 0) parts.push(`${grouped(totals.traitPoints * factor)} TP`);
     if (totals.yen > 0) parts.push(`${grouped(totals.yen * factor)} Yen`);
     if (parts.length > 0) lines.push(`${label} (×${factor}): ${parts.join(' · ')}`);
@@ -127,17 +135,19 @@ export const NO_REWARDS: RolledRewards = { base: [], objective: [], mvp: [], hos
  * The reward lines for a posting, one list per bucket plus the host payout.
  *
  * Each bucket rolls against its own derived seed, so adding a reward to one does not shift the
- * numbers in another.
+ * numbers in another. `crStep` (5 or 10, from the Round CR mission rule; 0 for off) puts every
+ * CR amount on a multiple of it, the host payout included.
  */
 export function rollRewards(
   preset: DifficultyPreset,
   hosts: HostRewards,
   seed: string,
   nonce = 0,
+  crStep = 0,
 ): RolledRewards {
-  const base = rollBucket(preset.base, preset.gradeUpMaxGrade, seed, 'base', nonce);
-  const objective = rollBucket(preset.objective, preset.gradeUpMaxGrade, seed, 'objective', nonce);
-  const mvp = rollBucket(preset.mvp, preset.gradeUpMaxGrade, seed, 'mvp', nonce);
+  const base = rollBucket(preset.base, preset.gradeUpMaxGrade, seed, 'base', nonce, crStep);
+  const objective = rollBucket(preset.objective, preset.gradeUpMaxGrade, seed, 'objective', nonce, crStep);
+  const mvp = rollBucket(preset.mvp, preset.gradeUpMaxGrade, seed, 'mvp', nonce, crStep);
 
   const counted =
     hosts.basis === 'base-and-objective'
@@ -148,7 +158,7 @@ export function rollRewards(
     base: base.lines,
     objective: objective.lines,
     mvp: mvp.lines,
-    hosts: hostLines(counted ?? NO_TOTALS, hosts),
+    hosts: hostLines(counted ?? NO_TOTALS, hosts, crStep),
   };
 }
 

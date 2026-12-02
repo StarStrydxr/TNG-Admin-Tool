@@ -211,25 +211,16 @@
 /*
  * ─── The Jujutsu interface ────────────────────────────────────────────────────────────────
  *
- * Which shell is drawn is decided in React (`components/AppShell.tsx`). This is only what
- * differs in *shape*, which can be said once here instead of in two hundred class lists:
- * `applyAppearance` puts `data-interface` on the root and these rules key on it. With the
- * attribute at `classic`, none of this applies and the interface is exactly what it was.
+ * What the interface changes in *shape*, said once here instead of in two hundred class
+ * lists. (Until 2 Dec 2026 these keyed on a `data-interface` attribute, because a Classic
+ * interface drew without them. Classic is gone, so they apply everywhere.)
  *
  * Still no colour named (§9): the screentone is drawn in tokens, and its fade is a mask, which
  * reads only the alpha of whatever colour it is given.
  */
 
-/*
- * Classic keeps the heading face it shipped with. Zen Antique is the Jujutsu interface's; a
- * preset that came back with different lettering would not be the thing that was asked for.
- */
-:root[data-interface='classic'] {
-  --font-display: ui-serif, Georgia, 'Times New Roman', serif;
-}
-
 /* Paper, wood and stamps have corners. Every `rounded-*` utility reads these. */
-:root[data-interface='jujutsu'] {
+:root {
   --radius-xs: 0.0625rem;
   --radius-sm: 0.0625rem;
   --radius-md: 0.125rem;
@@ -237,7 +228,7 @@
   --radius-xl: 0.25rem;
 }
 
-:root[data-interface='jujutsu'] * {
+:root * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-void-600) transparent;
 }

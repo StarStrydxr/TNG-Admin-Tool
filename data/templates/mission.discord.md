@@ -11,9 +11,9 @@ Recommended Grade: {{#recommendedGrade}}{{recommendedGrade}}{{/recommendedGrade}
 {{/faction}}
 {{#location}}Location: {{location}}
 {{/location}}{{#client}}Client: {{client}}
-{{/client}}
+{{/client}}{{#briefing}}
 {{briefing}}
-```
+{{/briefing}}```
 
 {{#anyObjectives}}## 𝖮𝖡𝖩𝖤𝖢𝖳𝖨𝖵𝖤𝖲
 

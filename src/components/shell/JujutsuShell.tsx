@@ -20,7 +20,7 @@ import type { ShellProps } from './props';
  *
  * - **The sidebar is a board of plaques.** Each page is a tag with its stamped icon and its
  *   kanji; the one you are on is turned over, paper side out. The board folds down to its
- *   icons, which is the thing the Classic sidebar could never do — it had none.
+ *   icons.
  * - **Every page opens on a title card**: its kanji on a paper nameplate, its name beside it,
  *   and the rank you are viewing as, stamped in the corner where it cannot be missed before a
  *   window is shared (CLAUDE.md §4a).
@@ -158,8 +158,7 @@ export function JujutsuShell({ activeId, active, onSelect, children }: ShellProp
         aria-label="Modules"
         className={[
           'flex shrink-0 flex-col border-r border-void-700 bg-void-900',
-          // Unfolded, the same width as the Classic sidebar — so a page has exactly the room
-          // it had, and nothing that fitted there is squeezed here.
+          // Unfolded, 15rem — the width every page was laid out against.
           folded ? 'w-16' : 'w-60',
         ].join(' ')}
       >

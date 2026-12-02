@@ -2,12 +2,13 @@ import type { CSSProperties } from 'react';
 
 import type { WelcomeLines, WelcomeSequence } from '../../domain/welcome';
 import { TEAR_LEFT, TEAR_RIGHT } from './art';
+import { Clearance, Decrypt, Eye, Part, Tobari, Vow } from './FactionWelcomes';
 import { BrushRule, SealMark, VeilHem } from './SealMark';
 
 /**
  * The welcome at start-up, drawn.
  *
- * Three sequences over one overlay. What plays, for how long and what it says are decided in
+ * Nine sequences over one overlay: the three here, and one per faction in `FactionWelcomes.tsx`. What plays, for how long and what it says are decided in
  * `domain/welcome.ts`; when it moves on is decided by the timers in `hooks/useWelcome.tsx`.
  * This file only draws the frame it is told to, and the motion itself is the `welcome-*` rules
  * in `styles/index.css`.
@@ -159,6 +160,12 @@ export function Welcome({ style, leaving, leaveMs, lines, onSkip }: WelcomeProps
       {style === 'veil' ? <Veil lines={lines} /> : null}
       {style === 'seal' ? <Seal lines={lines} /> : null}
       {style === 'card' ? <Card lines={lines} /> : null}
+      {style === 'tobari' ? <Tobari lines={lines} /> : null}
+      {style === 'vow' ? <Vow lines={lines} /> : null}
+      {style === 'eye' ? <Eye lines={lines} /> : null}
+      {style === 'clearance' ? <Clearance lines={lines} /> : null}
+      {style === 'decrypt' ? <Decrypt lines={lines} /> : null}
+      {style === 'part' ? <Part lines={lines} /> : null}
     </div>
   );
 }

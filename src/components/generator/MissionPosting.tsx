@@ -1,4 +1,3 @@
-import { POSTING_FACTIONS } from '../../domain/factions';
 import { Select, Stepper, TextArea, TextInput } from '../form/fields';
 import {
   REWARD_BUCKET_LABELS,
@@ -25,8 +24,6 @@ const RECOMMENDED_GRADES: readonly GradeId[] = LISTED_GRADE_IDS.filter(
   (id) => gradeRank(id) <= gradeRank('calamity-grade'),
 );
 
-/** Who a posting is open to. Empty means anyone. */
-
 interface MissionPostingProps {
   readonly difficulties: readonly DifficultyPreset[];
   readonly difficultyId: string;
@@ -34,8 +31,6 @@ interface MissionPostingProps {
   readonly difficulty: DifficultyPreset;
   readonly recommendedGrade: GradeId;
   readonly onRecommendedGradeChange: (grade: GradeId) => void;
-  readonly faction: string;
-  readonly onFactionChange: (faction: string) => void;
   readonly hosts: string;
   readonly onHostsChange: (value: string) => void;
   readonly slotsFilled: number;
@@ -47,8 +42,6 @@ interface MissionPostingProps {
   readonly onRerollRewards: () => void;
   readonly hostRewards: HostRewards;
 }
-
-const ANY_FACTION = '';
 
 function lines(text: string): readonly string[] {
   return text
@@ -63,6 +56,10 @@ function lines(text: string): readonly string[] {
  * Difficulty sets how many objectives and complications get rolled, how far the briefing is
  * allowed to be wrong, and the three reward buckets. Everything it produces is editable
  * afterwards: the preset is a starting point, not a verdict. Edit the presets in Settings.
+ *
+ * "Open To" (who the posting is open to) is now a rolled field — `mission.faction` in
+ * MISSION_SPEC — so it has its own lock/re-roll/edit row above like `type` or `location` do,
+ * instead of a Select here.
  */
 export function MissionPosting({
   difficulties,
@@ -71,8 +68,6 @@ export function MissionPosting({
   difficulty,
   recommendedGrade,
   onRecommendedGradeChange,
-  faction,
-  onFactionChange,
   hosts,
   onHostsChange,
   slotsFilled,
@@ -114,16 +109,6 @@ export function MissionPosting({
             label: `${gradeLabel(id)} and Below`,
           }))}
           onChange={onRecommendedGradeChange}
-        />
-        <Select<string>
-          label="For"
-          value={faction}
-          options={[
-            { value: ANY_FACTION, label: 'Anyone' },
-            ...POSTING_FACTIONS.map((name) => ({ value: name, label: name })),
-          ]}
-          onChange={onFactionChange}
-          hint="Which side the posting is open to."
         />
         <TextInput
           label="Hosts"

@@ -9,9 +9,10 @@
  *
  * ⚠️ **The palettes are data, like `THEME_PRESETS`.** Six hex seeds each, run through the same
  * `buildThemeTokens` as the app theme, so a card still paints with nothing but tokens and the
- * layouts never learn a colour (§9). The three Jujutsu sides reuse the app's own Sorcerer, Curse
- * User and Curse theme seeds; UN-PACT and Deltaforce take the accents `FACTION_ACCENTS` already
- * sampled from their emblems. `card-template.test.ts` holds every one to AAA body text, the bar
+ * layouts never learn a colour (§9). Every faction template takes its palette from the faction's
+ * own app theme (`themeSeed`), so the two cannot drift; UN-PACT's and Deltaforce's accents are
+ * the ones `FACTION_ACCENTS` sampled from their emblems. Rebel groups and the Masami have no
+ * app theme, so theirs are written here. `card-template.test.ts` holds every one to AAA body text, the bar
  * the theme presets meet.
  *
  * Pure (CLAUDE.md §3).
@@ -89,14 +90,7 @@ export const TEMPLATE_PRESETS: readonly TemplatePreset[] = [
     note: 'Military: gunmetal and the crest’s orange, screentone, scanlines, a terminal sheet.',
     factions: ['UN-PACT', 'UN PACT', 'UNPACT'],
     clans: [],
-    seed: {
-      background: '#0a0b08',
-      surface: '#13150f',
-      border: '#34372b',
-      text: '#efeee6',
-      accent: '#ffc800',
-      danger: '#e0553a',
-    },
+    seed: themeSeed('un-pact'),
     display: 'sans',
     body: 'mono',
     decor: { frame: 'talisman', pattern: 'screentone', picture: 'ink' },
@@ -109,14 +103,7 @@ export const TEMPLATE_PRESETS: readonly TemplatePreset[] = [
     note: 'Encrypted: black and the sigils’ green, the picture tinted, a blade-cut entrance.',
     factions: ['Deltaforce', 'Delta Force'],
     clans: [],
-    seed: {
-      background: '#030603',
-      surface: '#081008',
-      border: '#1d3a1d',
-      text: '#e2f5e2',
-      accent: '#00ff00',
-      danger: '#ff5a4d',
-    },
+    seed: themeSeed('deltaforce'),
     display: 'mono',
     body: 'mono',
     decor: { frame: 'talisman', pattern: 'none', picture: 'tinted' },
@@ -149,14 +136,7 @@ export const TEMPLATE_PRESETS: readonly TemplatePreset[] = [
     note: 'No side taken: greys, a plain panel, a focus pull, the minimal sheet.',
     factions: ['Neutral', 'Unaffiliated', 'Independent'],
     clans: [],
-    seed: {
-      background: '#09090a',
-      surface: '#121214',
-      border: '#2d2d31',
-      text: '#ededef',
-      accent: '#b9bcc6',
-      danger: '#d9524a',
-    },
+    seed: themeSeed('neutral'),
     display: 'sans',
     body: 'sans',
     decor: { frame: 'panel', pattern: 'none', picture: 'natural' },

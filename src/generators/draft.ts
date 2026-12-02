@@ -253,7 +253,10 @@ function rollField(
   const pool = field.coherent === false ? graded : coherentPool(graded, context);
 
   const wanted = rollCount(countOverride ?? field.count, rng);
-  const drawn = wanted <= 1 ? [weightedPick(rng, pool)] : weightedPickMany(rng, pool, wanted);
+  // Zero means none. Until 2 Dec 2026 a count of 0 drew one anyway, so a difficulty set to
+  // "0–1 complications" never actually gave none; the optional mission site needed it to.
+  const drawn =
+    wanted === 0 ? [] : wanted === 1 ? [weightedPick(rng, pool)] : weightedPickMany(rng, pool, wanted);
   const picked = drawn.filter((entry) => entry !== undefined);
 
   return {

@@ -85,7 +85,7 @@ function fieldsFor(entity: SavedEntity): readonly EntityField[] {
         one('grade', 'Grade', gradeLabel(entity.grade)),
         one('missionType', 'Mission type', entity.missionType),
         one('recommendedGrade', 'Recommended grade', entity.recommendedGrade),
-        one('faction', 'For', entity.faction),
+        one('faction', 'Open To', entity.faction),
         many('hosts', 'Hosts', entity.hosts),
         one('location', 'Location', entity.location),
         one('client', 'Client', entity.client),

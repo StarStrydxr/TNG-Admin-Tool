@@ -23,11 +23,12 @@ Five modules:
 | **Library** | Browse saved generator output by kind and folder; refile, re-rank, delete, in bulk |
 | **Lore** | Places, clans, organisations, incidents — the parts of the world no generator can roll |
 | **Clans** | Edit a clan: hierarchy, bonuses, mutations, the clan vault, and rolling an NPC into an empty seat |
+| **Relations** | The vault as an Obsidian-style node map: portraits and mission pictures as nodes, ties drawn by type |
 | **Traits** | Write a perk once — effect, cost, source, slot — and put it on any sheet |
 | **Defects** | The same for drawbacks, and what taking one gives back |
 | **NPC Generator** | Generate a Sorcerer, Curse User, or Curse |
 | **Technique Generator** | Cursed techniques by type; shikigami techniques bring their own shikigami |
-| **Mission Generator** | Generate a graded mission with location, target, complications and payout |
+| **Mission Generator** | Generate a graded mission — where in Japan, for whom, objectives, complications and rewards — under soft rules you can toggle |
 | **Bounties** | Generate a bounty posting in the server's format — two grades, pings, objectives and a purse |
 | **Situation** | A mission, the curse actually in it and the tool left behind — one seed, saved linked |
 | **Cursed Object Generator** | Generate a sealed or active cursed object |
@@ -131,7 +132,8 @@ TNG-Claude/
 │   │   ├── brand/                #   the seal, brush marks, icon set and welcome overlay (§9)
 │   │   ├── cards/                #   the card panel's parts: preview, look and motion, exports (§9)
 │   │   ├── images/               #   the image library's browser, captions, picker and packs (§9)
-│   │   └── shell/                #   the two interfaces: JujutsuShell and ClassicShell (§9)
+│   │   ├── relations/            #   the node map: SVG drawing, live layout, legend, detail panel (§9)
+│   │   └── shell/                #   the seven interfaces: Jujutsu and one per faction (§9)
 │   ├── assets/factions/          # the UN-PACT crest, as a shape-only alpha mask (§9)
 │   ├── domain/                   # ⬅ PURE. Types + rules. No React, no Tauri, no I/O.
 │   ├── generators/               # ⬅ PURE. (tables, seed) => draft. No React, no Tauri, no I/O.
@@ -1695,6 +1697,101 @@ harmless until the worst moment.
   not find out, and the picture check is then skipped rather than reporting every record as
   broken. `images::list` in Rust is what supplies the set.
 
+**Relations map**
+
+The Relations page (相関, *sōkan*: 相関図 is the word for a who-is-tied-to-whom chart) draws the
+vault as an Obsidian-style graph (Dan, 2 Dec 2026). **Nothing new is stored.** Every tie is
+read from what records already hold, by `domain/relations.ts`:
+
+| Tie | From |
+|---|---|
+| Family, Partner, Mentor and student, Ally or friend, Rival, Enemy, Other relation | A sheet's **Relationships**. The name is matched to a vault character (case-insensitive), the free-text relation sorted by keyword (`relationType`, checked partner → family → mentor → enemy → rival → ally, so "girlfriend" is not a friend and "ex-wife" not family). |
+| Went on | A **Mission log** entry whose title is a saved mission's name; labelled with the outcome and MVP. |
+| Clan | A sheet's **Clan** line matched to a clan record, with or without "Clan". |
+| Linked record | Any record's **cross-links** (`domain/links.ts`), typed by their note when it names a relation. |
+
+- **Unresolved nodes.** A Relationships name or log title that matches nothing becomes a faint,
+  dashed "?" node shared by everyone who names it — Obsidian's unwritten note. Saving a record
+  under that name joins it up.
+- **One edge per pair and type.** A tie written on both sheets is one line, marked mutual, with
+  both wordings in its label. One-way ties (a mentor written on one side, a log entry, a link)
+  carry a chevron toward whom they are about.
+- ⚠️ **The rank filter applies** (§4a): a record above the viewing rank is not a node, and no
+  edge leads to it. Characters carry no rank and always show.
+- **Styles never rely on colour alone** (`components/relations/edgeStyles.ts`): each type has a
+  token colour *and* its own dash pattern — blood for the personal, the accent for the
+  professional, ash for records. The legend is the filter, Obsidian-style: a checkbox per type
+  and per kind of record, plus "Show records with no ties" (off by default).
+- **The layout is ours** (`domain/graph-layout.ts`), not d3-force — no dependency (§10). O(n²)
+  repulsion plus a firm shove inside a minimum gap (96 units, so pictures and names never
+  stack), springs on edges, faint gravity. Deterministic: start positions hash from ids, so
+  the same vault opens to the same picture. Positions survive a refilter.
+- **It settles live**, a frame at a time, and warms up when a node is dragged; let go and the
+  node rejoins the simulation, as Obsidian's do. ⚠️ Under reduced motion it runs to rest at
+  once and only moves while you drag. The rAF id is zeroed on unmount, or StrictMode's remount
+  left the loop believing it was already running.
+- Wheel zoom is a native non-passive listener: React's is passive and cannot stop the page
+  scrolling. Pan by dragging the background; Fit to view re-centres.
+- **Keyboard:** every node is a focusable button named with its kind and tie count; focus lights
+  it like hovering, Enter selects. The detail panel lists the selected node's ties as buttons
+  grouped by type, so the whole graph can be walked without a pointer.
+- Read on open and on Refresh, like every page that reads the disk.
+- **Factions** (Dan, 2 Dec 2026). Each node has a `side` read from free text by
+  `domain/relation-factions.ts` — a sheet's Affiliation, a mission's Open To — so "sorcerer",
+  "Sorcerers" and "SORCERERS" agree; anything unrecognised is *Another side*, records with
+  none are *No side*. Shown as an **emblem badge** (the icon set's sorcerer, curse-user and
+  curse figures, the UN-PACT crest masked into `currentColor` with `mask-type: alpha`, the
+  Vessel sigil thickened 4×, a ring-and-rule for Neutral) and/or a **patterned ring** — each
+  side its own token *and* dash (`FACTION_RINGS`). The legend's Factions section filters by
+  side. **Group by faction** gives each side an anchor round a circle (No side in the middle)
+  and the layout pulls toward it instead of the centre (`anchorGravity`, firmer than plain
+  gravity, or the sides never part).
+- **Display settings** persist in `Settings.relationsView` (`domain/relations-view.ts`): node
+  size (60–180%), pictures on/off, names always / when pointed at / never (the name is still a
+  `<title>` tooltip), name size, how the side is shown, group by faction, and whether the
+  legend is folded. The **filters do not persist** on purpose — a map that opened half-hidden
+  next week would look like missing data.
+- **Zoom** has buttons (−, the percentage which resets to 100%, +, Fit) and keys on the focused
+  map: + and −, 0, F. 15%–400%. Selecting from the panel or Find pans an off-edge node into view.
+- **The legend folds**: the whole panel to a 2.5 rem strip ("Fold away", remembered), and each
+  section — Ties, Factions, Records, Display — on its own, as native `<details>`.
+
+**Mission rules**
+
+Soft rules under the mission generator (Dan, 2 Dec 2026 — "make missions more refined, with a
+soft set of rules that can be toggled on and off below the mission generator"). Six checkboxes
+in `components/generator/MissionRules.tsx`, kept in `Settings.missionRules`, defined and tested
+in `domain/mission-rules.ts`, applied in `generators/mission-rules.ts`:
+
+| Rule | On (the default for all but noted) |
+|---|---|
+| Locations in Japan | Location rolls from `mission.place` (76 real towns, villages and cities; wards, towns and villages carry their prefecture), plus a plain site from `mission.site` (32, tagged like the old locations) about half the time. The posting joins them: "A hospital in Sendai". Never a described scene. |
+| Factions and known characters as clients | Client rolls from `mission.client.known`, built in memory from `mission.client.named` (the five factions, and offices — the Jujutsu Inspector General is from a real posting) plus every PC and NPC in the vault, tagged by their sheet's Affiliation so a curse user does not post work open to Sorcerers. Neutral and blank fit anywhere. |
+| No "Briefing says" or "Actually" | `briefing` and `trueSituation` are not rolled. |
+| Roll complications | A toggle rather than a restriction: on rolls them, off rolls none. |
+| No Veil, Support or Payout | Those three are not rolled. |
+| Round CR rewards | Every CR amount on a multiple of 5 or 10, the step chosen under the rule (Dan: "allow it to be either"). Rounded after the draw and kept inside the bucket's band where it has room; host payout CR too. TP and Yen untouched. |
+
+- **Soft means this:** with every rule off, `missionSpecFor` returns `MISSION_SPEC` itself, field
+  for field (tested). Rules only drop a field or point one at another table. Canon, saved
+  missions and the record shape are untouched — a removed field is simply saved as `''`.
+- **Changes apply from the next roll.** A rule does not reach into a posting on screen and drop
+  fields that were locked or edited. The panel says so.
+- **Place and site are two fields**, so either can be locked on its own; `missionFromDraft`
+  joins them with `composeLocation`. The site is `count: [0, 1]` — which needed the engine fix
+  below.
+- ⚠️ **A count of 0 now draws nothing** (`draft.ts`, 2 Dec 2026). It used to draw one anyway,
+  so a difficulty set to "0–1 complications" in Settings never gave none. Defaults all start at
+  1, so no default roll changed.
+- **The vault clients are read once per visit** to the mission generator, PCs and NPCs both,
+  and the table set's version gains `+vaultN` so a seed is only promised to reproduce against
+  the same vault. Outside Tauri there are none, and canon's named clients still roll.
+- The three new tables were written straight into canon at Dan's instruction ("Add them now"),
+  for him to trim. The old `mission.location` and `mission.client` stay, for when the rules are
+  off.
+- `mission.md`'s Briefing and "What is actually going on" headings are now sections, so they
+  vanish with their fields; the Discord template's code block does the same.
+
 **Mission difficulty**
 
 `domain/difficulty.ts` holds the server's three tiers — **Easy, Medium, Hard** — plus an
@@ -1843,8 +1940,11 @@ from the pictures records already own. `domain/library.ts` (the record and its r
 
 **Insignia and the faction themes**
 
-- Three presets — `sorcerer`, `curse-user`, `curse` — sit alongside the others and go through
-  the same derivation and the same contrast checking. A theme with a story is not an excuse for
+- Six presets, one per side in `domain/factions.ts` — `sorcerer`, `curse-user`, `curse`, and
+  since 2 Dec 2026 `un-pact`, `deltaforce` and `neutral` — sit alongside the others and go
+  through the same derivation and the same contrast checking. The faction card templates take
+  their palettes from these (`themeSeed`), so a side looks the same in the app and on a card.
+  UN-PACT's and Deltaforce's accents are the emblem colours `FACTION_ACCENTS` sampled. A theme with a story is not an excuse for
   one that cannot be read; the test holds every preset to AAA body text.
 - **Record kinds are told apart by shape, not colour** (`domain/insignia.ts`,
   `components/Insignia.tsx`). Eight fixed accents would be eight hardcoded hex values, every
@@ -1859,41 +1959,73 @@ from the pictures records already own. `domain/library.ts` (the record and its r
   style preference, and it is enforced in `settings-parse.ts` as well as in the slider — so
   hand-editing `config.json` cannot wash out the text. It never prints.
 
-**Two interfaces**
+**Seven interfaces**
 
-The app is drawn one of two ways, chosen in Settings → Interface (Dan, 12 Nov 2026: "overhaul
-the look of the actual UI and UX … including the icons and overall layout. Retain the classic
-style as a preset for those who may prefer it"). `Settings.shell` holds `style` and
-`railCollapsed`; the rules are in `domain/shell.ts`.
+Jujutsu, and one per side in `domain/factions.ts` (Dan, 2 Dec 2026 — "add interfaces for each
+faction too, and an opening animation for each one"). Asked how far apart they should be, he
+chose **fully separate layouts** over one shell re-dressed, and **three separate pickers** —
+interface, theme and welcome are each their own setting, so any mix is allowed.
 
-- **Jujutsu** is the overhaul and the default. **Classic** is the interface as it shipped in
-  v0.3.3. Nothing about the pages, the records, the theme or any other setting differs between
-  them — only how the same furniture is drawn. Additive: an older `config.json` has no `shell`
-  key and gets Jujutsu, with Classic one click away.
-- ⚠️ **Classic is kept, not maintained into something else.** The point of a preset is that
-  choosing it gives back what was there, and for staff on a released build "what was there" is
-  v0.3.3 — so `shell/ClassicShell.tsx` is the old `AppShell` verbatim, tagline, flat list,
-  hairline and all. It was checked rather than assumed: six screens compared against
-  screenshots taken before any theming came out pixel-identical, bar one pixel in 1.4 million
-  that was off by 1/255. **Re-run that comparison after touching anything below.**
-- **Where the difference lives — three places, and it should stay three:**
-  1. *Structure* — `components/AppShell.tsx` picks `shell/JujutsuShell.tsx` or
-     `shell/ClassicShell.tsx`. Both take the same `ShellProps` and both draw the pages from
-     `routes/modules.ts`, so a page cannot tell which it is in and a page added there turns up
-     in both.
-  2. *Shared pieces that are drawn differently* — `SectionCard`, `GradeSeal` and `Insignia`
-     read `useInterfaceStyle()`, and the Library's kind tabs gain their mark. That is the whole
-     list. ⚠️ Every branch on the style is a second thing to keep working, so do not add one
-     where CSS on the root attribute would do.
-  3. *Shape* — `applyAppearance` puts `data-interface` on the root and `styles/index.css` keys
-     on it: squarer `--radius-*` (which every `rounded-*` utility reads) and thin scrollbars
-     for Jujutsu, and the system serif back on `--font-display` for Classic.
-- ⚠️ **Changing the interface remounts the page.** The shell's component type changes, so
-  everything inside it is unmounted and mounted again — including the radio button that was
-  just pressed. Left alone, focus fell back to the document and the page jumped to its top:
-  press an arrow key to try Classic and you could not press it again to come back.
-  `InterfaceSection` keeps a module-level `returnFocus` note (a component cannot remember
-  across its own remount), refocuses the chosen radio and announces the change.
+| Interface | Layout | File |
+|---|---|---|
+| Jujutsu | A board of plaques down the left, folding to icons (below) | `shell/JujutsuShell.tsx` |
+| Sorcerers | Two shimenawa ropes across the top, a wooden tag per page; the page a centred notice | `shell/SorcerersShell.tsx` |
+| Curse Users | A ledger index on the **right**, stitched in red, dot leaders out to folios | `shell/CurseUsersShell.tsx` |
+| Curses | No sidebar: a dock of eyes along the **bottom**, the page in a frame with teeth | `shell/CursesShell.tsx` |
+| UN-PACT | Crest bar, two rows of tabs (section, then page), a clock, a bracketed display | `shell/UnPactShell.tsx` |
+| Deltaforce | Terminal: a directory tree, a path prompt, a status line; monospace chrome | `shell/DeltaforceShell.tsx` |
+| Neutral | No standing nav: one bar, and a "Go to" panel (Ctrl+K) with a filter | `shell/NeutralShell.tsx` |
+
+- **Every shell gets the same `ShellProps`** and the pages cannot tell which they are in.
+  `AppShell` picks one from a `Record<InterfaceStyle, …>`, so an interface added to
+  `domain/shell.ts` without a shell stops the build. No page imports a shell.
+- **What every shell must do is in `shell/common.tsx`**: `ViewingAs` (⚠️ the words "Viewing
+  as" — UN-PACT's bar and Deltaforce's status line dress it, never reword it, §4a) and
+  `PageBody` (the error boundary keyed on the page, §9).
+- **Tokens only.** The six faction shells look nothing alike, but every colour in them is the
+  theme's, so any theme can wear any interface. Shape lives in `styles/interfaces.css`: the
+  rope, the stitching, the eyes, the brackets, the scanlines, and per-interface `--radius-*`
+  (Curses round, Neutral ordinary, the rest square) and `--font-display` (UN-PACT and Neutral
+  take the reader's body face for headings, Deltaforce monospace).
+- `data-interface` on `:root` is set in `appearance.ts` and read only by that file.
+- ⚠️ **Nothing in `interfaces.css` may set a property a utility on the same element sets.** The
+  file is unlayered, so it outranks every Tailwind utility. `.df-scan` once set `position:
+  relative`, and the Deltaforce opening's `absolute inset-0` cover came out as a box in the flow
+  with the app showing round it. Elements wearing `.df-scan` now carry `relative` themselves.
+- `railCollapsed` is Jujutsu's alone; the other interfaces have no board to fold.
+- **Classic was removed on 2 Dec 2026**, earlier the same day (Dan: "remove the classic theme").
+  ⚠️ A `config.json` that still says `shell.style: "classic"` loads and draws Jujutsu: an
+  unknown style falls back to the default. `shell.test.ts` holds that.
+
+**App icons**
+
+One per interface (Dan, 2 Dec 2026 — "how about app icons for each interface too?"), drawn in
+`components/brand/appIcons.ts` as SVG: Jujutsu the 次世代 seal, Sorcerers a twisted shimenawa
+with three shide, Curse Users a red thumbprint on paper, Curses a slit-pupilled eye, UN-PACT
+display brackets with the crest laid over, Deltaforce the Vessel sigil (strokes thickened 2.4×
+so it reads at 32 px), Neutral a ring cut by one level rule.
+
+- **The running window's icon follows the interface**, in the theme's colours as they stand
+  (high contrast included). `AppShell` calls `services/app-icon.ts` on any change of
+  interface, theme or contrast; it paints the SVG to a 128 px canvas in the webview and hands
+  the raw RGBA to the Rust command `window_set_icon`, which bounds it (1–512 px a side, length
+  checked) and calls `WebviewWindow::set_icon` with `Image::new_owned`. Raw pixels on purpose:
+  no image decoder and no `image-png` Tauri feature needed. A `data:` URL for the SVG because
+  the CSP allows `img-src data:` and not `blob:`. Outside Tauri it does nothing; a failure is
+  logged, never shown — an icon is not worth an error.
+- ⚠️ **The installed app's icon cannot change at run time.** The .exe's icon (shortcut, Start
+  menu, a pinned button while the app is shut) is baked in by the bundler from
+  `src-tauri/icons/`. That folder now holds **Jujutsu's** icon, the default interface's
+  (replacing the placeholder ring, 2 Dec 2026). Every interface's set is in
+  `src-tauri/icons/interfaces/<style>/` — `32x32.png`, `128x128.png`, `128x128@2x.png`,
+  `icon.png` (512) and `icon.ico` (16–256) — each in its own faction preset's colours (Jujutsu in
+  Void). To build with another, copy that folder's five files over `src-tauri/icons/`.
+- Those files were rendered from `paintAppIcon` itself, one size at a time (so 16 px is drawn at
+  16, not shrunk from 256), in Chromium against the dev server, and the .ico assembled from the
+  same frames with Pillow. Change a mark and they need rendering again; nothing does it on build.
+- ⚠️ **No colour in `appIcons.ts`** (§9): every colour is an argument and must pass
+  `isHexColour`, which is also what keeps anything but a colour out of the markup.
+  `appIcons.test.ts` fails on any colour in an icon that was not handed in.
 
 **The Jujutsu shell**
 
@@ -1902,13 +2034,11 @@ style as a preset for those who may prefer it"). `Settings.shell` holds `style` 
   Generators are its two halves (`MODULE_GROUPS`). ⚠️ `ModuleDefinition` is a **union** — a
   group, or the footer — rather than two optional fields: the board is drawn group by group,
   so a module with neither would simply not be drawn, with no error. The compiler refuses one.
-- **It folds down to its icons** — a 4rem rail, which is the thing the Classic sidebar could
-  never do, having none. Saved as `railCollapsed`. Folded, a plaque is only its icon, so it
+- **It folds down to its icons** — a 4rem rail. Saved as `railCollapsed`. Folded, a plaque is only its icon, so it
   carries `aria-label` and `title`; the fold button carries `aria-expanded`. It is also the
   answer to a large text scale: at 1.5× the board is 360px of a window, and folding gives
   most of that back.
-- **Unfolded, it is exactly as wide as the Classic sidebar** (`w-60`), so every page has the
-  room it had and nothing that fitted there is squeezed here. A wider board was tried first
+- **Unfolded, it is `w-60`** — the width every page was laid out against. A wider board was tried first
   and cost the character sheet's heading four more letters of the name.
 - **The whole board fits the default window** (1280×860) with nothing scrolled off — which
   is why the fold button sits beside Settings rather than in a row of its own, and why a
@@ -1929,9 +2059,8 @@ style as a preset for those who may prefer it"). `Settings.shell` holds `style` 
 **The Jujutsu icon set**
 
 `components/brand/icons.ts` — eighteen marks on a 24-unit grid, cut solid the way a crest or a
-seal is, where Classic's insignia are line art. `Insignia` is still the one door: it draws the
-same thirteen glyph ids from whichever set the interface calls for, so no caller knows there
-are two. Five more (`vault`, `library`, `images`, `situation`, `settings`) are pages rather than records.
+seal is. `Insignia` is the one door: callers name a kind of record and it draws that kind's
+mark, so no caller names an icon. Five more (`vault`, `library`, `images`, `situation`, `settings`) are pages rather than records.
 
 - ⚠️ **Original, and from the setting's vocabulary rather than its artwork** — a torii, a
   sealed jar, a paper doll, a magatama, a hanging scroll, an abacus. Nothing is a logo, a
@@ -1950,14 +2079,14 @@ are two. Five more (`vault`, `library`, `images`, `situation`, `settings`) are p
 **The kanji**
 
 Each page has two (`MODULE_MARKS` in `domain/shell.ts`) — 名簿, 書庫, 伝承, 氏族, 特性, 欠陥,
-人物, 術式, 任務, 懸賞, 事案, 呪物, 呪具, 画像, 設定. Real words, and where the series has its own
+人物, 術式, 任務, 懸賞, 事案, 呪物, 呪具, 画像, 相関, 設定. Real words, and where the series has its own
 term for the thing (術式, 任務, 呪物, 呪具) that is the one used. Each carries a `reading` shown
 as a tooltip: they are decoration (`aria-hidden`, `lang="ja"`), but not a riddle.
 
 - **`markFor(id)` is the check that every page has one**: it indexes `MODULE_MARKS` by
   `ModuleId`, so a page added without a mark stops compiling.
 - **They are text in a subset font, not artwork.** `zen-antique-kanji-400-normal.woff2` holds
-  thirty-two characters in 11 KB (the whole face is 2 MB), under the same family name as the Latin
+  thirty-four characters in 12 KB (the whole face is 2 MB), under the same family name as the Latin
   files, so `font-display` reaches them with no extra class.
 - ⚠️ **`KANJI_SUBSET` is the one list, and a character outside it does not fail** — it falls
   back, silently, to whatever Japanese face Windows has, in a different style beside the ones
@@ -1981,7 +2110,7 @@ as a tooltip: they are decoration (`aria-hidden`, `lang="ja"`), but not a riddle
 The Jujutsu interface is dressed as the paperwork of an institution: a seal, ink, a brush,
 case files. These details arrived a day before the shell did (Dan, 11 Nov 2026 — offered a
 restyle of the whole layout, he first chose *details on the current one*), and they are now
-part of Jujutsu only. Classic has none of them.
+part of the interface.
 
 - ⚠️ **Original artwork only.** The mark is **次世代** — "next generation", the server's own
   name — as a seal. There is no series logo, no character art and nothing traced from the
@@ -2001,20 +2130,16 @@ part of Jujutsu only. Classic has none of them.
 - ⚠️ **On a light theme the tokens invert, as they must.** The nameplate and the talisman's
   "paper" are `ash-100`, which is dark there, so they read as lacquered tablets rather than
   paper slips. That is the theme working, not a bug to fix with a literal.
-- **Zen Antique is the display face, on headings only** — `--font-display`. Classic keeps the
-  system serif stack it shipped with. ⚠️ It is **not** one of the reading faces: body text
+- **Zen Antique is the display face, on headings only** — `--font-display`. ⚠️ It is **not** one of the reading faces: body text
   still follows `--font-sans`, which is the user's own choice in Settings, OpenDyslexic
   included. A display face that replaced the body face would take that choice away.
 - **`SectionCard` is a file with a tab.** The title stands above the card's top edge and
   overlaps the border by the border's own width, so the line runs up and around the tab. The
-  top margin that makes room for it belongs to the card, not to its twenty-odd call sites. In
-  Classic it is the plain panel, heading inside.
+  top margin that makes room for it belongs to the card, not to its twenty-odd call sites.
 - **`GradeSeal`** (`components/GradeSeal.tsx`) is a grade as a registration stamp — a frame
   inside a frame around the same abbreviation, in the same accent, with the long name as its
   tooltip. Kept square to the line on purpose: rotating eleven-point type makes it soft, and a
-  grade has to be legible first. In Classic it is the bare code it always was. ⚠️ Its
-  `className` is applied in Jujutsu only, because Classic's code never had one. The ladder
-  reference table prints the bare code in both.
+  grade has to be legible first. The ladder reference table prints the bare code.
 - The page header is ruled off with a brush stroke that stops short of the edges: a stroke
   has two ends, and showing them is what makes it one.
 
@@ -2022,8 +2147,13 @@ part of Jujutsu only. Classic has none of them.
 
 A start-up sequence in three swappable styles plus off (Dan, 11 Nov 2026 — asked to choose
 between three, he asked to be able to swap): **the veil lifts**, **the seal breaks**, and a
-**quiet title card**. `Settings.welcome` holds the style and an optional name; the default is
-the veil. It says two lines — "Welcome back, Dan." and "Viewing as Owner."
+**quiet title card**. Since 2 Dec 2026, six more, one per faction, in
+`components/brand/FactionWelcomes.tsx` with their motion in `styles/welcome-factions.css`:
+**the barrier falls** (Sorcerers), **a binding vow** (Curse Users — the paper burns away
+through a `@property` mask), **an eye opens** (Curses), **clearance check** (UN-PACT — blast
+doors), **decrypt** (Deltaforce — scrambled glyphs, then a CRT switch-off) and **a rule, and a
+wipe** (Neutral). Which plays is its own setting, apart from the interface. `Settings.welcome`
+holds the style and an optional name; the default is the veil. It says two lines — "Welcome back, Dan." and "Viewing as Owner."
 
 - **The decisions are in `domain/welcome.ts`** — styles, labels, timings, the two lines, which
   keys end it — and are tested. `components/brand/Welcome.tsx` draws the frame it is told to;
@@ -2067,9 +2197,6 @@ the veil. It says two lines — "Welcome back, Dan." and "Viewing as Owner."
 - The talisman is drawn three times — whole, and as two halves clipped by `TEAR_LEFT` and
   `TEAR_RIGHT`. The whole one sits on top until the tear, because two clipped halves meet
   along an antialiased edge that shows as a hairline.
-- **It belongs to neither interface.** Which welcome plays and which interface is drawn are
-  two settings, and every combination is fine — Classic's just letters its title in the
-  system serif.
 - **This is the only unprompted animation in the app, and it should stay the only one.**
   Themes never change on their own (above) and nothing else moves unless something was pressed.
 
@@ -2204,6 +2331,13 @@ Requested after the original plan, and slotted ahead of 3–5:
 | **2.7** | Second quality-of-life pass. ✅ Tag coherence made real, technique tables for all eleven types, the Situation roller, duplicate warnings, keyboard rolling, restore-from-backup, the in-app template editor, and booklet covers. `Curse` became a saveable entity along the way. |
 | **3.0** | The server's own formats. ✅ The character record became the OC template (§4), missions gained the posting format with rolled objectives and rewards, markdown export gained a second Discord-format template set chosen per export, and the harvester learned to read all three — NFKC folding plus the decorated headings, without which it could not read a single real posting. Difficulty then landed properly: Easy / Medium / Hard with Dan's own CR, TP, Yen and chest amounts, three reward buckets, Grade Ups, and the 3×/2× host payout (§9). Then the posting controls — a recommended-grade picker, slot steppers, a faction the posting is open to, placeholder rewards from the tier — plus an export preview, and the double scrollbar fixed. |
 | **4.0** | **v0.4.0 — Novax.** ✅ The Jujutsu interface and the house style released. The release name sits beside the version in the sidebar footer (`src/release.ts`; the number still comes from the three version files). The client is shared between TNG staff now, so the welcome greets "TNG Staff" when no name is set on the machine. |
+| **4.15** | **v0.4.3 — Novax.** ✅ Released 4.9 to 4.14 together: Classic removed and the faction themes completed, seven interfaces and nine openings, app icons per interface, the mission rules and new mission canon, and the Relations map. The Rust side changed (`window_set_icon`), so it needs a rebuild; the bundle icon is now Jujutsu's seal. Image packs stay out of the repo (`library-photos/`, `*.tngpack`). |
+| **4.14** | Relations map, refined. ✅ Factions on nodes as an emblem badge and/or a patterned ring, a faction filter, group-by-faction clustering, node size, picture and name options (all remembered), zoom buttons and keys with a readout, centring on selection, and a legend that folds to a strip or section by section. |
+| **4.13** | Relations map. ✅ A new Records page drawing the vault as an Obsidian-style node map: portraits and mission pictures as nodes, ten tie types read from Relationships, Mission logs, Clan lines and record links, unresolved names as placeholder nodes, the rank filter honoured. Own force layout (no dependency), live settling, drag, pan, zoom, legend-as-filter, search, keyboard walking. 相関 added to the kanji subset and a web icon to the set. |
+| **4.12** | Mission rules. ✅ Six soft toggles under the mission generator: locations in Japan (new `mission.place` and `mission.site`), factions and known characters as clients (new `mission.client.named` plus the vault), no briefing or "Actually", complications on/off, no Veil/Support/Payout, CR rounded to 5 or 10. All off gives the old generator exactly. A count of 0 now draws nothing. |
+| **4.11** | App icons per interface. ✅ Seven original icons, one per interface; the running window's icon follows the interface in the current theme's colours (a new `window_set_icon` command, raw RGBA, no new crate or feature). Icon files for the installed app in each faction's colours under `src-tauri/icons/interfaces/`; Jujutsu's is now the bundle icon. |
+| **4.10** | Seven interfaces, nine openings. ✅ One interface per faction, each its own layout (Sorcerers' ropes, Curse Users' ledger, Curses' dock of eyes, UN-PACT's console, Deltaforce's terminal, Neutral's "Go to" bar) beside Jujutsu, chosen in Settings → Interface; and one opening per faction beside the veil, the seal and the card. Interface, theme and welcome are three separate settings. Tokens only throughout; "Viewing as" in every one. |
+| **4.9** | One interface, six faction themes. ✅ Classic removed (Dan, 2 Dec 2026); an old config that chose it loads Jujutsu. UN-PACT, Deltaforce and Neutral themes join Sorcerer, Curse User and Curse — one per side in `domain/factions.ts` — and the faction card templates now take their palettes from them. |
 | **4.8** | **v0.4.2 — Novax.** ✅ Released 4.5 to 4.7 together: the image library and its packs, full sheets and cursed tool cards, the second batch of card motion, and card templates for factions and clans. The image packs themselves (`library-photos/`, `*.tngpack`) are kept out of the repo by `.gitignore` and shared as files. The Rust side changed (`pack_write`), so it needs a rebuild. |
 | **4.7** | Card templates. ✅ Named styles for the server's factions (Sorcerers, Curse Users, Curses, UN-PACT, Deltaforce, Rebel groups, Neutral) and the Masami Clan, matched from a record's clan or faction or picked per card, all editable in Settings, with templates of their own for any clan. |
 | **4.6** | Full sheets and more motion. ✅ The whole character sheet as one graphic in eight styles (Registry, Dossier, Scroll, Manga, Terminal, Codex, Ofuda, Minimal), still or animated; a cursed tool card, backdrop and sheet; twelve more entrances, two signatures per kind; falling ash, cursed aura, scanlines and crackle. No dependency added. |
@@ -2258,6 +2392,12 @@ rather than rolled, the same mechanism as the 41 canonical techniques. It holds 
 far, the **Holy Sinner's Blade**, which is Dan's own writing rather than proposed content.
 
 No table is now at batch-1 depth. The next content job is whatever rolls badly in play.
+
+**The mission agent** (`.claude/agents/mission-agent.md`, 30 Nov 2026) is how mission canon
+gets closer to the real server: Dan feeds it TNG postings a few at a time; it keeps what it
+learns in `docs/missions/patterns.md`, writes numbered proposals to `docs/missions/proposals/`,
+and edits `data/canon/mission.json` only when Dan approves items by number — the §10 rule, kept.
+Fed postings live in `docs/missions/corpus/`, which is `.gitignore`d.
 
 `src/generators/canon.test.ts` guards the content: it rolls every generator at every grade and
 fails on a blank field, a missing table, too little variety across sixty seeds, **a technique

@@ -9,6 +9,8 @@
  */
 
 import { builtInTemplates, type CardTemplate } from './card-template';
+import { DEFAULT_MISSION_RULES, type MissionRules } from './mission-rules';
+import { DEFAULT_RELATIONS_VIEW, type RelationsView } from './relations-view';
 import { DEFAULT_SHELL, type ShellSettings } from './shell';
 import { DEFAULT_WELCOME, type WelcomeSettings } from './welcome';
 import type { FontChoice } from './fonts';
@@ -169,8 +171,12 @@ export interface Settings {
   readonly seededTraits: readonly string[];
   /** Which welcome plays at start-up, and what to call whoever opens the app. */
   readonly welcome: WelcomeSettings;
-  /** Which interface is drawn — Jujutsu or Classic — and whether its sidebar is folded. */
+  /** Which interface is drawn, and whether the Jujutsu board is folded down to its icons. */
   readonly shell: ShellSettings;
+  /** The soft rules under the mission generator (`domain/mission-rules.ts`). */
+  readonly missionRules: MissionRules;
+  /** How the relations map draws its nodes (`domain/relations-view.ts`). */
+  readonly relationsView: RelationsView;
 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
@@ -200,6 +206,8 @@ export function defaultSettings(): Settings {
     seededTraits: [],
     welcome: DEFAULT_WELCOME,
     shell: DEFAULT_SHELL,
+    missionRules: DEFAULT_MISSION_RULES,
+    relationsView: DEFAULT_RELATIONS_VIEW,
   };
 }
 

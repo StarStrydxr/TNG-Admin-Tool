@@ -7,6 +7,7 @@
  * Pure; the id and timestamp are injected.
  */
 
+import { composeLocation } from '../domain/mission-rules';
 import type { GradeId } from '../domain/grades';
 import {
   entityBase,
@@ -83,7 +84,6 @@ export function curseFromDraft(draft: Draft, meta: EntityMeta): Curse {
  */
 export interface MissionExtras {
   readonly recommendedGrade?: string;
-  readonly faction?: string;
   readonly hosts?: readonly string[];
   readonly rewards?: readonly string[];
   readonly objectiveRewards?: readonly string[];
@@ -141,7 +141,9 @@ export function missionFromDraft(
   extras: MissionExtras = {},
 ): Mission {
   const type = draftValue(draft, 'type');
-  const location = draftValue(draft, 'location');
+  // Under the Locations in Japan rule the place and the plain site are two fields, so either
+  // can be locked on its own; the posting carries them as one line.
+  const location = composeLocation(draftValue(draft, 'site'), draftValue(draft, 'location'));
   return {
     ...entityBase('mission', [type, location].filter(Boolean).join(' — '), meta),
     kind: 'mission',
@@ -149,7 +151,7 @@ export function missionFromDraft(
     grade: draft.grade,
     missionType: type,
     recommendedGrade: extras.recommendedGrade ?? '',
-    faction: extras.faction ?? '',
+    faction: draftValue(draft, 'faction'),
     hosts: extras.hosts ?? [],
     location,
     client: draftValue(draft, 'client'),
